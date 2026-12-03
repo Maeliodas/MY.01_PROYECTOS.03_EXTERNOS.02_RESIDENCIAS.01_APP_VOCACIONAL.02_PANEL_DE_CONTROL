@@ -465,6 +465,11 @@ app.get('/api/dashboard/summary', requireAdmin, async (req, res) => {
 
 app.get('/login', (req, res) => {
   if (!adminUser || !adminPassword) return res.redirect('/');
+  const token = parseCookies(req).app_vocacional_admin;
+  if (token && validSession(token)) return res.redirect('/');
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
   res.render('login', { error: null });
 });
 app.post('/login', (req, res) => {
