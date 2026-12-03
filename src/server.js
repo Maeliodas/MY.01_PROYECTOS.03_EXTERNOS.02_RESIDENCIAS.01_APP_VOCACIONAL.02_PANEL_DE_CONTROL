@@ -58,6 +58,7 @@ app.use((req, res, next) => {
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('Permissions-Policy', 'geolocation=(), camera=(), microphone=()');
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   const proto = req.get('x-forwarded-proto') ?? req.protocol;
   if (proto === 'https') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -120,6 +121,13 @@ function requireAdmin(req, res, next) {
   if (req.path.startsWith('/api/')) return res.status(401).json({ error: 'Sesión administrativa requerida' });
   return res.redirect('/login');
 }
+
+// Verifica si existe una sesión administrativa activa.
+app.get('/api/auth/session', (req, res) => {
+  const token = parseCookies(req).app_vocacional_admin;
+  if (token && validSession(token)) return res.json({ ok: true });
+  res.status(401).json({ ok: false });
+});
 
 function slug(value) {
   return String(value ?? '')

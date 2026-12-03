@@ -7,7 +7,33 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.2.2-10 (actual)
+## 1.2.3-0 (actual)
+
+Versión **1**, sub modificación semigrande **2**, subcambios menores **3**, revisión **0**.
+Rediseño visual institucional a azul TecNM Pantone 294 C `#1B396A` y refuerzo de seguridad de sesión.
+
+### Cambios de esta sesión (commits locales sin subir)
+
+**Diseño visual — azul institucional TecNM**
+- `public/styles.css`: paleta completa migrada de verde `#00923F` a azul institucional `#1B396A` y variantes (`#0B1A30`, `#2F6AAE`, `#5A8AC0`, `#8FA8C8`, `#B9C9DE`, `#C7D3E8`, `#DCE5F1`, `#17325E`, `#132A4F`). Variables `:root`, sidebar, botones primarios, pestañas activas, estado de conexión, inputs, cards, modales, tabla, login, gradiente de marca, fondos y sombras.
+- `public/admin.js`: paleta de Chart.js (barras, donut, línea, radar) cambiada a 10 variantes de azul institucional. Eliminados verdes y grises deslavados de gráficos.
+- `public/manifest.json`: `theme_color` de `#00923F` a `#1B396A`.
+- `views/dashboard.ejs` y `views/login.ejs`: meta `theme-color` a `#1B396A`.
+- Botón "Entrar al panel": estilo explícito `background:#1B396A !important` para forzar azul constante (no solo en hover).
+
+**Seguridad y sesión**
+- `src/server.js`: nuevo endpoint `GET /api/auth/session` para verificar sesión activa desde el cliente.
+- `src/server.js`: middleware de seguridad global agrega `Cache-Control: no-store, no-cache, must-revalidate, private` a todas las respuestas.
+- `src/server.js`: ruta `GET /login` redirige al dashboard si ya existe cookie de sesión válida (evita acceso al login estando autenticado).
+- `views/login.ejs`: verificación de sesión al cargar (`/api/auth/session`); si hay sesión activa, redirige con `window.location.replace('/')`. Limpieza de formulario (`form.reset()`) y `autocomplete="off"` / `autocomplete="new-password"` para evitar reenvío por historial y autocompletado de contraseña.
+
+**Configuración global de Git**
+- `git config --global user.name "VICTOR MANUEL ITURBIDE MARIANO"`
+- `git config --global user.email "adrianagreste18@gmail.com"`
+
+---
+
+## 1.2.2-10 (anterior)
 
 Versión **1**, sub modificación semigrande **2**, subcambios menores **2**, revisión **10**.
 Unificación de catálogos institucional (app y panel): misma estructura y datos en SQLite de la app y MySQL del panel.
@@ -174,3 +200,32 @@ Consolida todo el estado actual; sin cambios de esquema MySQL.
 2. DevTools → Application: manifest e iconos sin errores, SW activo.
 3. Cambiar un catálogo → `#N` sube y la app lo detecta al reanudar.
 4. Fallar login 11 veces → `429` con aviso.
+
+---
+
+## Historial de commits (git) — detalle por versión
+
+| Commit | Versión | Commit message | Archivos modificados |
+|--------|---------|----------------|----------------------|
+| `2c05425` | `1.2.2-9` | MODIFICACIONES DE SEGURIDAD V1 | `src/server.js` (+5 líneas) |
+| `c9e90a4` | `1.2.2-8` | MODIFICACION DE COLORES V2 | `public/admin.js` (+2/-2 líneas) |
+| `b1ce8e9` | `1.2.2-7` | MODIFICACION BOTON LOGIN V2 | `public/styles.css` (+3/-3 líneas) |
+| `f9e6cf5` | `1.2.2-6` | MODIFICACION BOTON LOGIN | `public/styles.css` (+1/-1 líneas) |
+| `8d9d8e5` | `1.2.2-5` | MOFICIACION DE GUI | `public/styles.css` (+1/-1 líneas) |
+| `0b7a521` | `1.2.2-4` | MODIFICACION DE COLORES A AZUL INSTITUCIONAL | `public/styles.css` (+9/-9 líneas) |
+| `639b2c2` | `1.2.2-3` | CAMBIO DE COLORES DE INTERFACES | `public/admin.js` (+7/-7), `public/manifest.json` (+1/-1), `public/styles.css` (+3/-3), `views/dashboard.ejs` (+1/-1), `views/login.ejs` (+1/-1) |
+| `a8bf445` | `1.2.2-2` | Modificacion de la BD y server js | `CAMBIOS.md` (+14/-14), `sql/schema.sql` (+32117/-32117), `sql/schema_sin_otra_escuela.sql` (-15208), `src/server.js` (+30/-30) |
+| `ce3981e` | `1.2.2-1` | panel web base | `.env.example`, `.gitignore`, `CAMBIOS.md`, `README.md`, `assets/` (7 imágenes), `fonts/` (4 TTF Noto Sans), `package-lock.json`, `package.json`, `public/admin.js` |
+| `3d2c4ff` | `1.2.2-0` | Initial commit | `README.md` (+2 líneas) |
+
+**Nomenclatura:** `X.Y.Z-R` → versión **1**, sub modificación semigrande **2**, subcambios menores **Z**, revisión **R**. Cada commit del historial suma +1 a la revisión (R).
+
+### Cambios pendientes sin commitear (sesión actual)
+
+- `CAMBIOS.md`: registro de versión 1.2.3-0 y detalle de commits históricos.
+- `src/server.js`: endpoint `GET /api/auth/session`, `Cache-Control` global, redirección `/login` a dashboard si hay sesión activa.
+- `views/login.ejs`: verificación de sesión al cargar, limpieza de formulario, `autocomplete="off"` / `autocomplete="new-password"`.
+- `public/styles.css`: paleta verde `#00923F` → azul institucional `#1B396A` y variantes.
+- `public/admin.js`: paleta Chart.js a 10 variantes de azul institucional.
+- `public/manifest.json`: `theme_color` a `#1B396A`.
+- `views/dashboard.ejs` y `views/login.ejs`: meta `theme-color` a `#1B396A`.
