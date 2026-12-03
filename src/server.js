@@ -157,6 +157,7 @@ function validateDepartment(value) {
 function generatedCatalogId(type, label = '') {
   const token = `${Date.now().toString(36)}${crypto.randomBytes(2).toString('hex')}`;
   if (type === 'states') return `s${crypto.randomBytes(4).toString('hex').slice(0,7)}`;
+  if (type === 'municipalities') return `m${crypto.randomBytes(6).toString('hex')}`;
   const prefix = { municipalities: 'mun', schools: 'esc', languages: 'lan' }[type] ?? type.slice(0, 3);
   const base = slug(label).slice(0, 48) || 'registro';
   return `${prefix}_${base}_${token}`.slice(0, 80);

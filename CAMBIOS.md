@@ -7,10 +7,10 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.2.3-6 (actual)
+## 1.2.3-7 (actual)
 
-Versión **1**, sub modificación semigrande **2**, subcambios menores **3**, revisión **6**.
-Rediseño visual institucional a azul TecNM Pantone 294 C `#1B396A` y refuerzo de seguridad de sesión (sesión invalidada al navegar atrás/adelante, incl. back-forward cache).
+Versión **1**, sub modificación semigrande **2**, subcambios menores **3**, revisión **7**.
+Rediseño visual institucional a azul TecNM Pantone 294 C `#1B396A` y refuerzo de seguridad de sesión (sesión invalidada al navegar atrás/adelante, incl. back-forward cache). Fix de longitud de ID en catálogo de municipios.
 
 ### Cambios de esta sesión (commits locales sin subir)
 
@@ -29,6 +29,9 @@ Rediseño visual institucional a azul TecNM Pantone 294 C `#1B396A` y refuerzo d
 - `views/login.ejs`: verificación de sesión al cargar (`/api/auth/session`); si hay sesión activa, redirige con `window.location.replace('/')`. Limpieza de formulario (`form.reset()`) y `autocomplete="off"` / `autocomplete="new-password"` para evitar reenvío por historial y autocompletado de contraseña.
 - `views/dashboard.ejs`: script de verificación de sesión al cargar (`GET /api/auth/session`); si la sesión es inválida, redirige a `/login`. Verificación adicional al volver a la pestaña (`visibilitychange`), al enfocar la ventana (`focus`) y al restaurar desde back-forward cache (`pageshow` con `event.persisted`), forzando re-login obligatorio al navegar atrás/adelante.
 - `views/login.ejs`: detección de restauración desde back-forward cache (`pageshow` con `event.persisted`) mediante `sessionStorage` (`require_reauth`), obligando a iniciar sesión de nuevo aunque exista cookie válida.
+
+**Base de datos — longitud de ID en municipios**
+- `src/server.js`: `generatedCatalogId()` para `municipalities` ahora genera `m` + 12 hex (13 caracteres) en lugar de `${prefix}_${base}_${token}` con hasta 80 caracteres. Corrige error `ER_DATA_TOO_LONG` en columna `id` (`VARCHAR(16)`) al insertar municipios con nombres largos (ej. "prueba").
 
 **Configuración global de Git**
 - `git config --global user.name "VICTOR MANUEL ITURBIDE MARIANO"`
@@ -94,7 +97,13 @@ en la portada (§1).
   si terminó sin errores; un fallo a mitad del dibujo responde 500 (JSON) en
   vez de entregar un PDF truncado/corrupto.
 
-## 1.2.0-4
+## 1.2.2-5
+
+Versión **1**, sub modificación semigrande **2**, subcambios menores **5**, revisión **0**.
+Modificación de GUI.
+- `public/styles.css`: ajuste de estilos de interfaz (+1/-1 línea).
+
+## 1.2.2-4
 
 Versión **1**, sub modificación semigrande **2**, subcambios menores **0**, revisión **4**.
 Reporte PDF reestructurado como documento formal bajo el punto **4.2 «Hoja
@@ -133,40 +142,44 @@ directas, sin portada ni índice.
 > rutas `img/escudo.png`/`img/isttux.png` → 404). Falta aportar el archivo u
 > omitirlo.
 
-## 1.2.0-3
+## 1.2.2-3
 
-Versión **1**, sub modificación semigrande **2**, subcambios menores **0**, revisión **3**.
-Identidad visual: Noto Sans garantizada y logo institucional en el panel.
+Versión **1**, sub modificación semigrande **2**, subcambios menores **3**, revisión **0**.
+Cambio de colores de interfaces.
+- `public/admin.js`: ajuste de colores de gráficos Chart.js (+7/-7 líneas).
+- `public/manifest.json`: ajuste de `theme_color` (+1/-1 línea).
+- `public/styles.css`: ajuste de colores de interfaz (+3/-3 líneas).
+- `views/dashboard.ejs`: ajuste de meta `theme-color` (+1/-1 línea).
+- `views/login.ejs`: ajuste de meta `theme-color` (+1/-1 línea).
 
-- **Noto Sans autohospedada** (`public/fonts/`, `@font-face` en `styles.css`):
-  recorte latín de los TTF del proyecto (~43 KB c/u, cobertura ñ/acentos
-  verificada); ya no depende de la fuente instalada en cada equipo.
-- **Logo real** (`public/img/app-logo.png`): sidebar y login usan el logo en vez
-  de la “A” genérica.
-- Caché del service worker a `v2` para que las PWA instaladas tomen el cambio.
+## 1.2.2-2
 
-## 1.2.0-2
+Versión **1**, sub modificación semigrande **2**, subcambios menores **2**, revisión **0**.
+Modificación de la BD y server js.
+- `CAMBIOS.md`: registro de cambios (+14/-14 líneas).
+- `sql/schema.sql`: reestructuración del esquema de base de datos (+32117/-32117 líneas).
+- `sql/schema_sin_otra_escuela.sql`: eliminación de archivo (-15208 líneas).
+- `src/server.js`: ajustes en endpoints y lógica de servidor (+30/-30 líneas).
 
-Versión **1**, sub modificación semigrande **2**, subcambios menores **0**, revisión **2**.
-Animaciones del panel y reporte PDF bajo Manual de Identidad TecNM; sin cambios
-de esquema MySQL.
+## 1.2.2-1
 
-- **Tarjetas animadas** (`public/styles.css`): entrada `fade-up` con escalonado en
-  cards/KPIs + hover con elevación; respeta `prefers-reduced-motion`; sin
-  animación de entrada en listas en vivo para no parpadear con Socket.IO.
-- **Tabla del PDF sin traslapes** (`src/server.js`): filas con alto medido
-  (`heightOfString`), texto con envoltura y `ellipsis` acotada; salto de página
-  por alto real; retirados los recortes `.slice()`.
-- **Tipografías oficiales** (`fonts/`, `src/server.js`): Noto Sans embebida y
-  registrada para cuerpos de texto; títulos destacados en Helvetica-Bold
-  (Patria no se distribuye como TTF).
-- Corrección de registro de fuentes en el generador PDF.
+Versión **1**, sub modificación semigrande **2**, subcambios menores **1**, revisión **0**.
+Panel web base.
+- `.env.example`: archivo de ejemplo de variables de entorno (+19 líneas).
+- `.gitignore`: reglas de ignorado de git (+5 líneas).
+- `CAMBIOS.md`: bitácora de cambios inicial (+168 líneas).
+- `README.md`: documentación inicial (+88 líneas).
+- `assets/`: 7 imágenes institucionales (logos, certificaciones, escudos).
+- `fonts/`: 4 tipografías Noto Sans (Regular, Bold, Italic, BoldItalic).
+- `package-lock.json`: archivo de bloqueo de dependencias (+2240 líneas).
+- `package.json`: manifiesto del proyecto (+25 líneas).
+- `public/admin.js`: lógica de frontend del panel (+788 líneas).
 
-## 1.2.0-0
+## 1.2.2-0
 
 Versión **1**, sub modificación semigrande **2**, subcambios menores **0**, revisión **0**.
-Renumeración base del panel bajo el esquema unificado (antes `1.1.0`/`V9`, obsoletos).
-Consolida todo el estado actual; sin cambios de esquema MySQL.
+Initial commit.
+- `README.md`: archivo inicial (+2 líneas).
 
 ## Identidad y versión
 - `package.json`: `1.1.0` → `1.2.0-0`.
@@ -225,8 +238,8 @@ Consolida todo el estado actual; sin cambios de esquema MySQL.
 
 ### Cambios pendientes sin commitear (sesión actual)
 
-- `CAMBIOS.md`: registro de versión 1.2.3-6 y detalle de commits históricos.
-- `src/server.js`: endpoint `GET /api/auth/session`, `Cache-Control` global, redirección `/login` a dashboard si hay sesión activa, headers anti-caché en ruta `GET /` (dashboard).
+- `CAMBIOS.md`: registro de versión 1.2.3-7 y detalle de commits históricos.
+- `src/server.js`: endpoint `GET /api/auth/session`, `Cache-Control` global, redirección `/login` a dashboard si hay sesión activa, headers anti-caché en ruta `GET /` (dashboard), fix `generatedCatalogId()` para municipios (ID corto de 13 caracteres que cabe en `VARCHAR(16)`).
 - `views/login.ejs`: verificación de sesión al cargar (respeta `require_reauth`), limpieza de formulario, `autocomplete="off"` / `autocomplete="new-password"`, `pageshow` establece `require_reauth` al restaurar desde bfcache.
 - `views/dashboard.ejs`: verificación de sesión al cargar, `pagehide` establece `require_reauth` al salir, `pageshow` redirige a `/login` si `require_reauth` está activo (bfcache).
 - `public/styles.css`: paleta verde `#00923F` → azul institucional `#1B396A` y variantes.
