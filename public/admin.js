@@ -572,7 +572,7 @@ function rebindCatalogUi() {
         body: JSON.stringify(payload),
       });
       delete form.dataset.editId;
-      await softRefreshKeepContext();
+      location.reload();
     } catch (error) {
       alert(error.message);
     }
@@ -620,7 +620,7 @@ function rebindCatalogUi() {
     if (!ok) return;
     try {
       await api(`/api/admin/catalog/${btn.dataset.type}/${encodeURIComponent(btn.dataset.id)}`, { method: 'DELETE' });
-      await softRefreshKeepContext();
+      location.reload();
     } catch (error) { alert(error.message); }
   });
 }

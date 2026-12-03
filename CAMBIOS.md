@@ -7,10 +7,10 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.2.4-1 (actual)
+## 1.2.4-2 (actual)
 
-Versión **1**, sub modificación semigrande **2**, subcambios menores **4**, revisión **1**.
-Rediseño visual institucional a azul TecNM Pantone 294 C `#1B396A`, refuerzo de seguridad de sesión (sesión invalidada al navegar atrás/adelante, incl. back-forward cache), fix de longitud de ID en catálogo de municipios y refresco automático de catálogos sin recargar página mediante event delegation.
+Versión **1**, sub modificación semigrande **2**, subcambios menores **4**, revisión **2**.
+Rediseño visual institucional a azul TecNM Pantone 294 C `#1B396A`, refuerzo de seguridad de sesión (sesión invalidada al navegar atrás/adelante, incl. back-forward cache), fix de longitud de ID en catálogo de municipios y recarga automática de página tras cambios en catálogos.
 
 ### Cambios de esta sesión (commits locales sin subir)
 
@@ -33,15 +33,10 @@ Rediseño visual institucional a azul TecNM Pantone 294 C `#1B396A`, refuerzo de
 **Base de datos — longitud de ID en municipios**
 - `src/server.js`: `generatedCatalogId()` para `municipalities` ahora genera `m` + 12 hex (13 caracteres) en lugar de `${prefix}_${base}_${token}` con hasta 80 caracteres. Corrige error `ER_DATA_TOO_LONG` en columna `id` (`VARCHAR(16)`) al insertar municipios con nombres largos (ej. "prueba").
 
-**Refresco automático de catálogos sin recargar página (event delegation)**
-- `public/admin.js`: `rebindCatalogUi()` ahora usa event delegation en `document` (no listeners individuales por elemento) para:
-  - Búsqueda por texto en tablas de catálogos (`.catalog-search`) mediante `document.addEventListener('input')`.
-  - Dependencia Estado > Municipio en formularios de escuelas (`.state-select` / `.municipality-select`) mediante `document.addEventListener('change')`.
-  - Crear / actualizar catálogo (`.crud-form`) mediante `document.addEventListener('submit')`.
-  - Editar registro (`.edit-record`) y dar de baja (`.delete-record`) mediante `document.addEventListener('click')`.
-  Esto hace que los listeners sobrevivan al reemplazo de innerHTML por `softRefreshKeepContext()`, por lo que agregar/editar/borrar datos en catálogos se refleja inmediatamente sin recargar la página completa.
-- `public/admin.js`: `bindSuggestionButtons()` también usa event delegation en `document` para botones de sugerencias (`.aprobar` / `.rechazar` vía `[data-suggestion]`), por lo que aprobar/rechazar sugerencias también se refleja sin recargar.
-- `public/admin.js`: `softRefreshKeepContext()` ya no marca `dataset.bound = '1'` en elementos tras refrescar.
+**Recarga automática de página tras cambios en catálogos**
+- `public/admin.js`: al agregar (`POST`) o editar (`PUT`) un registro de catálogo (`.crud-form`), tras recibir respuesta exitosa del servidor se ejecuta `location.reload()` para que el nuevo dato aparezca inmediatamente en la tabla, igual que la sección Estados.
+- `public/admin.js`: al dar de baja un registro (`.delete-record`), tras recibir respuesta exitosa se ejecuta `location.reload()` para que el registro dado de baja desaparezca de la tabla sin necesidad de recargar manualmente (Ctrl+R).
+- `public/admin.js`: `rebindCatalogUi()` y `bindSuggestionButtons()` conservan event delegation en `document` para búsquedas (`.catalog-search`), dependencia Estado > Municipio (`.state-select`/`.municipality-select`) y botones de sugerencias (`.aprobar` / `.rechazar`), por lo que sobreviven al `location.reload()` y no necesitan reasignación tras cada cambio.
 
 **Configuración global de Git**
 - `git config --global user.name "VICTOR MANUEL ITURBIDE MARIANO"`
@@ -248,11 +243,11 @@ Initial commit.
 
 ### Cambios pendientes sin commitear (sesión actual)
 
-- `CAMBIOS.md`: registro de versión 1.2.4-1 y detalle de commits históricos.
+- `CAMBIOS.md`: registro de versión 1.2.4-2 y detalle de commits históricos.
 - `src/server.js`: endpoint `GET /api/auth/session`, `Cache-Control` global, redirección `/login` a dashboard si hay sesión activa, headers anti-caché en ruta `GET /` (dashboard), fix `generatedCatalogId()` para municipios (ID corto de 13 caracteres que cabe en `VARCHAR(16)`).
 - `views/login.ejs`: verificación de sesión al cargar (respeta `require_reauth`), limpieza de formulario, `autocomplete="off"` / `autocomplete="new-password"`, `pageshow` establece `require_reauth` al restaurar desde bfcache.
 - `views/dashboard.ejs`: verificación de sesión al cargar, `pagehide` establece `require_reauth` al salir, `pageshow` redirige a `/login` si `require_reauth` está activo (bfcache).
 - `public/styles.css`: paleta verde `#00923F` → azul institucional `#1B396A` y variantes.
-- `public/admin.js`: paleta Chart.js a 10 variantes de azul institucional; `rebindCatalogUi()` y `bindSuggestionButtons()` usan event delegation en `document` (input, change, submit, click) para que los listeners sobrevivan al reemplazo de innerHTML por `softRefreshKeepContext()`, por lo que los catálogos y sugerencias se refrescan automáticamente sin recargar página al agregar/editar/borrar datos.
+- `public/admin.js`: paleta Chart.js a 10 variantes de azul institucional; `rebindCatalogUi()` y `bindSuggestionButtons()` usan event delegation en `document` (input, change, submit, click); tras submit/delete exitoso en catálogos se ejecuta `location.reload()` para que el cambio se vea inmediatamente sin Ctrl+R.
 - `public/manifest.json`: `theme_color` a `#1B396A`.
 - `views/dashboard.ejs` y `views/login.ejs`: meta `theme-color` a `#1B396A`.
