@@ -154,5 +154,30 @@
   <script src="/socket.io/socket.io.js"></script>
   <script src="/admin.js"></script>
   <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){})}</script>
+
+  <!-- Verificación de sesión: si expira o se cierra, redirigir a login obligando a autenticar de nuevo -->
+  <script>
+    async function verificarSesion() {
+      try {
+        const res = await fetch('/api/auth/session', { credentials: 'same-origin', cache: 'no-store' });
+        if (!res.ok) {
+          window.location.replace('/login');
+        }
+      } catch (_) {
+        // Si falla la red, asumir sesión inválida y redirigir
+        window.location.replace('/login');
+      }
+    }
+
+    // Verificar al cargar la página
+    verificarSesion();
+
+    // Verificar al volver a la pestaña (adelante/atrás, cambiar de pestaña, etc.)
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) verificarSesion();
+    });
+
+    window.addEventListener('focus', verificarSesion);
+  </script>
 </body>
 </html>

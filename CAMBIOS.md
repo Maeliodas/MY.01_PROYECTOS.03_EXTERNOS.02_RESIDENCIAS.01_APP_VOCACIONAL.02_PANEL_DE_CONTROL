@@ -7,10 +7,10 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.2.3-0 (actual)
+## 1.2.3-2 (actual)
 
-Versión **1**, sub modificación semigrande **2**, subcambios menores **3**, revisión **0**.
-Rediseño visual institucional a azul TecNM Pantone 294 C `#1B396A` y refuerzo de seguridad de sesión.
+Versión **1**, sub modificación semigrande **2**, subcambios menores **3**, revisión **2**.
+Rediseño visual institucional a azul TecNM Pantone 294 C `#1B396A` y refuerzo de seguridad de sesión (sesión invalidada al navegar atrás/adelante).
 
 ### Cambios de esta sesión (commits locales sin subir)
 
@@ -25,7 +25,9 @@ Rediseño visual institucional a azul TecNM Pantone 294 C `#1B396A` y refuerzo d
 - `src/server.js`: nuevo endpoint `GET /api/auth/session` para verificar sesión activa desde el cliente.
 - `src/server.js`: middleware de seguridad global agrega `Cache-Control: no-store, no-cache, must-revalidate, private` a todas las respuestas.
 - `src/server.js`: ruta `GET /login` redirige al dashboard si ya existe cookie de sesión válida (evita acceso al login estando autenticado).
+- `src/server.js`: ruta `GET /` (dashboard) envía headers `Cache-Control: no-store`, `Pragma: no-cache`, `Expires: 0` para evitar caché del navegador.
 - `views/login.ejs`: verificación de sesión al cargar (`/api/auth/session`); si hay sesión activa, redirige con `window.location.replace('/')`. Limpieza de formulario (`form.reset()`) y `autocomplete="off"` / `autocomplete="new-password"` para evitar reenvío por historial y autocompletado de contraseña.
+- `views/dashboard.ejs`: script de verificación de sesión al cargar (`GET /api/auth/session`); si la sesión es inválida, redirige a `/login`. Verificación adicional al volver a la pestaña (`visibilitychange`) y al enfocar la ventana (`focus`), obligando a autenticar de nuevo al navegar atrás/adelante.
 
 **Configuración global de Git**
 - `git config --global user.name "VICTOR MANUEL ITURBIDE MARIANO"`
@@ -222,9 +224,10 @@ Consolida todo el estado actual; sin cambios de esquema MySQL.
 
 ### Cambios pendientes sin commitear (sesión actual)
 
-- `CAMBIOS.md`: registro de versión 1.2.3-0 y detalle de commits históricos.
-- `src/server.js`: endpoint `GET /api/auth/session`, `Cache-Control` global, redirección `/login` a dashboard si hay sesión activa.
+- `CAMBIOS.md`: registro de versión 1.2.3-2 y detalle de commits históricos.
+- `src/server.js`: endpoint `GET /api/auth/session`, `Cache-Control` global, redirección `/login` a dashboard si hay sesión activa, headers anti-caché en ruta `GET /` (dashboard).
 - `views/login.ejs`: verificación de sesión al cargar, limpieza de formulario, `autocomplete="off"` / `autocomplete="new-password"`.
+- `views/dashboard.ejs`: verificación de sesión al cargar y al volver a la pestaña (`visibilitychange` / `focus`), redirección a `/login` si sesión inválida.
 - `public/styles.css`: paleta verde `#00923F` → azul institucional `#1B396A` y variantes.
 - `public/admin.js`: paleta Chart.js a 10 variantes de azul institucional.
 - `public/manifest.json`: `theme_color` a `#1B396A`.

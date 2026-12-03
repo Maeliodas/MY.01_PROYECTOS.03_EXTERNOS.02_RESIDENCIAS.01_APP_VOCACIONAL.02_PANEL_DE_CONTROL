@@ -502,6 +502,9 @@ app.post('/logout', (_req, res) => {
 app.get('/', requireAdmin, async (req, res) => {
   try {
     const [data, catalogs] = await Promise.all([dashboardData(req.query), catalogAdminData()]);
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
     res.render('dashboard', { data, catalogs, filters: req.query, panelVersion });
   } catch (error) {
     console.error(error);
