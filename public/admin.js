@@ -329,10 +329,10 @@ document.querySelectorAll('.department-question-form').forEach(form => {
 if (typeof Chart !== 'undefined') {
   const ink = '#33423a';
   const grid = 'rgba(44,66,54,.08)';
-  const palette = ['#00923f','#2eaa63','#8ca48d','#a7baa9','#d3d5bd','#7b6f61','#9c8f7d','#667b70','#b0a58f','#718f7e'];
+  const palette = ['#1B396A','#2eaa63','#8ca48d','#a7baa9','#d3d5bd','#7b6f61','#9c8f7d','#667b70','#b0a58f','#718f7e'];
   const bar = (id, rows, horizontal=true) => {
     const el=document.getElementById(id); if(!el)return;
-    new Chart(el,{type:'bar',data:{labels:(rows||[]).map(x=>x.label),datasets:[{data:(rows||[]).map(x=>x.value),backgroundColor:'#00923f',borderRadius:5,borderSkipped:false}]},options:{indexAxis:horizontal?'y':'x',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,grid:{color:grid},ticks:{color:ink,precision:0}},y:{grid:{display:false},ticks:{color:ink}}}}});
+    new Chart(el,{type:'bar',data:{labels:(rows||[]).map(x=>x.label),datasets:[{data:(rows||[]).map(x=>x.value),backgroundColor:'#1B396A',borderRadius:5,borderSkipped:false}]},options:{indexAxis:horizontal?'y':'x',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,grid:{color:grid},ticks:{color:ink,precision:0}},y:{grid:{display:false},ticks:{color:ink}}}}});
   };
   const doughnut = (id, rows) => {
     const el=document.getElementById(id); if(!el)return;
@@ -340,7 +340,7 @@ if (typeof Chart !== 'undefined') {
   };
   const line = (id, rows) => {
     const el=document.getElementById(id); if(!el)return;
-    new Chart(el,{type:'line',data:{labels:(rows||[]).map(x=>x.label),datasets:[{data:(rows||[]).map(x=>x.value),borderColor:'#00923f',backgroundColor:'rgba(0,146,63,.10)',fill:true,tension:.3,pointRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:ink}},y:{beginAtZero:true,grid:{color:grid},ticks:{color:ink,precision:0}}}}});
+    new Chart(el,{type:'line',data:{labels:(rows||[]).map(x=>x.label),datasets:[{data:(rows||[]).map(x=>x.value),borderColor:'#1B396A',backgroundColor:'rgba(27,57,106,.10)',fill:true,tension:.3,pointRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:ink}},y:{beginAtZero:true,grid:{color:grid},ticks:{color:ink,precision:0}}}}});
   };
   bar('careerChart',data.careers,true); doughnut('profileChart',data.profiles); line('affinityChart',data.affinity);
   bar('provenanceChart',data.provenance,true); bar('schoolChart',data.schools,true); doughnut('languageChart',data.languages); doughnut('idiomChart',data.idioms);
@@ -360,7 +360,7 @@ if (careerForm) {
     if(codeNode) codeNode.textContent=sorted.slice(0,3).join('');
     const canvas=document.getElementById('careerProfileChart');
     if(canvas && typeof Chart!=='undefined') {
-      if(!radar) radar=new Chart(canvas,{type:'radar',data:{labels:dims,datasets:[{label:'Perfil RIASEC',data:dims.map(d=>values[d]),borderColor:'#00923f',backgroundColor:'rgba(0,146,63,.12)',pointBackgroundColor:'#00923f'}]},options:{responsive:true,maintainAspectRatio:false,scales:{r:{beginAtZero:true,max:10,ticks:{stepSize:2}}},plugins:{legend:{display:false}}}});
+      if(!radar) radar=new Chart(canvas,{type:'radar',data:{labels:dims,datasets:[{label:'Perfil RIASEC',data:dims.map(d=>values[d]),borderColor:'#1B396A',backgroundColor:'rgba(27,57,106,.12)',pointBackgroundColor:'#1B396A'}]},options:{responsive:true,maintainAspectRatio:false,scales:{r:{beginAtZero:true,max:10,ticks:{stepSize:2}}},plugins:{legend:{display:false}}}});
       else { radar.data.datasets[0].data=dims.map(d=>values[d]); radar.update(); }
     }
   };
@@ -385,12 +385,12 @@ function renderChartsFromData(payload) {
   destroyCharts();
   const ink = '#27352e';
   const grid = 'rgba(44,66,54,.08)';
-  const palette = ['#00923f','#2eaa63','#8ca48d','#a7baa9','#d3d5bd','#7b6f61','#9c8f7d','#667b70','#b0a58f','#718f7e'];
+  const palette = ['#1B396A','#2eaa63','#8ca48d','#a7baa9','#d3d5bd','#7b6f61','#9c8f7d','#667b70','#b0a58f','#718f7e'];
   const bar = (id, rows, horizontal = true) => {
     const el = document.getElementById(id); if (!el) return;
     chartInstances[id] = new Chart(el, {
       type: 'bar',
-      data: { labels: (rows || []).map(x => x.label), datasets: [{ data: (rows || []).map(x => x.value), backgroundColor: '#00923f', borderRadius: 5, borderSkipped: false }] },
+      data: { labels: (rows || []).map(x => x.label), datasets: [{ data: (rows || []).map(x => x.value), backgroundColor: '#1B396A', borderRadius: 5, borderSkipped: false }] },
       options: { indexAxis: horizontal ? 'y' : 'x', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, grid: { color: grid }, ticks: { color: ink, precision: 0 } }, y: { grid: { display: false }, ticks: { color: ink } } } },
     });
   };
@@ -406,7 +406,7 @@ function renderChartsFromData(payload) {
     const el = document.getElementById(id); if (!el) return;
     chartInstances[id] = new Chart(el, {
       type: 'line',
-      data: { labels: (rows || []).map(x => x.label), datasets: [{ data: (rows || []).map(x => x.value), borderColor: '#00923f', backgroundColor: 'rgba(0,146,63,.10)', fill: true, tension: .3, pointRadius: 4 }] },
+      data: { labels: (rows || []).map(x => x.label), datasets: [{ data: (rows || []).map(x => x.value), borderColor: '#1B396A', backgroundColor: 'rgba(27,57,106,.10)', fill: true, tension: .3, pointRadius: 4 }] },
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { color: ink } }, y: { beginAtZero: true, grid: { color: grid }, ticks: { color: ink, precision: 0 } } } },
     });
   };
