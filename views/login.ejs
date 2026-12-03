@@ -9,7 +9,6 @@
   async function checkSession() {
     const forced = sessionStorage.getItem(REQUIRE_REAUTH) === '1';
     if (forced) {
-      sessionStorage.removeItem(REQUIRE_REAUTH);
       return; // mostrar login para que el usuario inicie sesión de nuevo
     }
     try {
@@ -25,7 +24,6 @@
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) {
       sessionStorage.setItem(REQUIRE_REAUTH, '1');
-      checkSession();
     }
   });
 

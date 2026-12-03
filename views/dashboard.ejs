@@ -182,9 +182,15 @@
     // Detectar restauración desde back-forward cache (bfcache):
     // al hacer "adelante" después de "atrás", el navegador restaura la página
     // sin volver a ejecutar scripts, por lo que hay que forzar la verificación.
-    window.addEventListener('pageshow', (event) => {
+    window.addEventListener('pagehide', (event) => {
       if (event.persisted) {
         sessionStorage.setItem('require_reauth', '1');
+      }
+    });
+
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted && sessionStorage.getItem('require_reauth') === '1') {
+        sessionStorage.removeItem('require_reauth');
         window.location.replace('/login');
       }
     });

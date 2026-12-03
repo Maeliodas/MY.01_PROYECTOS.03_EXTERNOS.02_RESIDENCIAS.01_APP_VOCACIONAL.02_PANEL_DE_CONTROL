@@ -7,9 +7,9 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.2.3-4 (actual)
+## 1.2.3-6 (actual)
 
-Versión **1**, sub modificación semigrande **2**, subcambios menores **3**, revisión **4**.
+Versión **1**, sub modificación semigrande **2**, subcambios menores **3**, revisión **6**.
 Rediseño visual institucional a azul TecNM Pantone 294 C `#1B396A` y refuerzo de seguridad de sesión (sesión invalidada al navegar atrás/adelante, incl. back-forward cache).
 
 ### Cambios de esta sesión (commits locales sin subir)
@@ -225,10 +225,10 @@ Consolida todo el estado actual; sin cambios de esquema MySQL.
 
 ### Cambios pendientes sin commitear (sesión actual)
 
-- `CAMBIOS.md`: registro de versión 1.2.3-4 y detalle de commits históricos.
+- `CAMBIOS.md`: registro de versión 1.2.3-6 y detalle de commits históricos.
 - `src/server.js`: endpoint `GET /api/auth/session`, `Cache-Control` global, redirección `/login` a dashboard si hay sesión activa, headers anti-caché en ruta `GET /` (dashboard).
-- `views/login.ejs`: verificación de sesión al cargar, limpieza de formulario, `autocomplete="off"` / `autocomplete="new-password"`, detección de restauración desde back-forward cache (`pageshow` + `sessionStorage`).
-- `views/dashboard.ejs`: verificación de sesión al cargar, al volver a la pestaña (`visibilitychange` / `focus`) y al restaurar desde back-forward cache (`pageshow` con `sessionStorage` + redirección forzada a `/login`).
+- `views/login.ejs`: verificación de sesión al cargar (respeta `require_reauth`), limpieza de formulario, `autocomplete="off"` / `autocomplete="new-password"`, `pageshow` establece `require_reauth` al restaurar desde bfcache.
+- `views/dashboard.ejs`: verificación de sesión al cargar, `pagehide` establece `require_reauth` al salir, `pageshow` redirige a `/login` si `require_reauth` está activo (bfcache).
 - `public/styles.css`: paleta verde `#00923F` → azul institucional `#1B396A` y variantes.
 - `public/admin.js`: paleta Chart.js a 10 variantes de azul institucional.
 - `public/manifest.json`: `theme_color` a `#1B396A`.
