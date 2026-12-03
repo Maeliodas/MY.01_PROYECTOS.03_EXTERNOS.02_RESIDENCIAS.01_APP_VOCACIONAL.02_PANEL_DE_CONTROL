@@ -252,40 +252,41 @@ document.querySelectorAll('.delete-record').forEach(button => {
 });
 
 function bindSuggestionButtons(root = document) {
-  root.querySelectorAll('[data-suggestion]').forEach(button => {
-    button.addEventListener('click', async () => {
-      const action = button.dataset.action;
-      const row = button.closest('.suggestion-row');
-      const name = row?.querySelector('strong')?.textContent?.trim() || 'esta sugerencia';
-      const kind = row?.querySelector('.pill')?.textContent?.trim() || 'lengua/idioma';
-      if (action === 'reject') {
-        const ok = await aevumConfirm({
-          title: 'Rechazar sugerencia',
-          message: `¿Seguro que desea rechazar añadir «${name}» (${kind}) a la lista de lenguas de la base de datos?`,
-          hint: 'Esta acción no se puede deshacer desde el panel.',
-          confirmLabel: 'Rechazar',
-          danger: true,
-        });
-        if (!ok) return;
-      } else if (action === 'approve') {
-        const ok = await aevumConfirm({
-          title: 'Aprobar sugerencia',
-          message: `¿Confirma aprobar «${name}» y añadirla al catálogo de lenguas de la base de datos?`,
-          hint: 'La versión del catálogo se incrementará y la app podrá sincronizar el cambio.',
-          confirmLabel: 'Aprobar',
-          danger: false,
-        });
-        if (!ok) return;
+  // Delegación en documento para botones de sugerencias (aprobar / rechazar).
+  document.addEventListener('click', async (event) => {
+    const btn = event.target.closest('[data-suggestion]');
+    if (!btn) return;
+    const action = btn.dataset.action;
+    const row = btn.closest('.suggestion-row');
+    const name = row?.querySelector('strong')?.textContent?.trim() || 'esta sugerencia';
+    const kind = row?.querySelector('.pill')?.textContent?.trim() || 'lengua/idioma';
+    if (action === 'reject') {
+      const ok = await aevumConfirm({
+        title: 'Rechazar sugerencia',
+        message: `¿Seguro que desea rechazar añadir «${name}» (${kind}) a la lista de lenguas de la base de datos?`,
+        hint: 'Esta acción no se puede deshacer desde el panel.',
+        confirmLabel: 'Rechazar',
+        danger: true,
+      });
+      if (!ok) return;
+    } else if (action === 'approve') {
+      const ok = await aevumConfirm({
+        title: 'Aprobar sugerencia',
+        message: `¿Confirma aprobar «${name}» y añadirla al catálogo de lenguas de la base de datos?`,
+        hint: 'La versión del catálogo se incrementará y la app podrá sincronizar el cambio.',
+        confirmLabel: 'Aprobar',
+        danger: false,
+      });
+      if (!ok) return;
+    }
+    try {
+      await api(`/api/admin/suggestions/${btn.dataset.suggestion}/${action}`, {method:'POST', body:'{}'});
+      if (typeof window.__aevumRefreshSuggestions === 'function') {
+        await window.__aevumRefreshSuggestions();
+      } else {
+        await softRefreshKeepContext();
       }
-      try {
-        await api(`/api/admin/suggestions/${button.dataset.suggestion}/${action}`, {method:'POST', body:'{}'});
-        if (typeof window.__aevumRefreshSuggestions === 'function') {
-          await window.__aevumRefreshSuggestions();
-        } else {
-          await softRefreshKeepContext();
-        }
-      } catch (error) { alert(error.message); }
-    });
+    } catch (error) { alert(error.message); }
   });
 }
 bindSuggestionButtons(document);
@@ -535,80 +536,92 @@ filterForm?.addEventListener('change', syncPdfLink);
 
 
 function rebindCatalogUi() {
-  document.querySelectorAll('.catalog-search').forEach(input => {
-    input.addEventListener('input', () => {
-      const term = input.value.trim().toLocaleLowerCase('es');
-      const table = input.closest('.table-card')?.querySelector('tbody');
-      table?.querySelectorAll('tr').forEach(row => {
-        row.hidden = Boolean(term && !(row.dataset.search ?? row.textContent).toLocaleLowerCase('es').includes(term));
-      });
+  // Búsqueda por texto en tablas de catálogos (delegación en documento).
+  document.addEventListener('input', (event) => {
+    const input = event.target.closest('.catalog-search');
+    if (!input) return;
+    const term = input.value.trim().toLocaleLowerCase('es');
+    const table = input.closest('.table-card')?.querySelector('tbody');
+    table?.querySelectorAll('tr').forEach(row => {
+      row.hidden = Boolean(term && !(row.dataset.search ?? row.textContent).toLocaleLowerCase('es').includes(term));
     });
   });
-  document.querySelectorAll('.dependent-form').forEach(form => {
-    const state = form.querySelector('.state-select');
+
+  // Dependencia Estado > Municipio en formularios de escuelas (delegación).
+  document.addEventListener('change', (event) => {
+    const select = event.target.closest('.state-select');
+    if (!select) return;
+    const form = select.closest('.dependent-form');
+    if (!form) return;
     const municipality = form.querySelector('.municipality-select');
-    const update = () => filterOptions(municipality, 'state', state?.value ?? '');
-    state?.addEventListener('change', () => { if (municipality) municipality.value = ''; update(); });
+    if (municipality) municipality.value = '';
+    const update = () => filterOptions(municipality, 'state', select.value ?? '');
     update();
   });
-  document.querySelectorAll('.crud-form').forEach(form => {
-    form.addEventListener('submit', async event => {
-      event.preventDefault();
-      const payload = Object.fromEntries(new FormData(form).entries());
-      try {
-        const id = form.dataset.editId;
-        await api(id ? `/api/admin/catalog/${form.dataset.type}/${encodeURIComponent(id)}` : `/api/admin/catalog/${form.dataset.type}`, {
-          method: id ? 'PUT' : 'POST',
-          body: JSON.stringify(payload),
-        });
-        delete form.dataset.editId;
-        await softRefreshKeepContext();
-      } catch (error) {
-        alert(error.message);
-      }
-    });
-  });
-  document.querySelectorAll('.edit-record').forEach(button => {
-    button.addEventListener('click', () => {
-      const type = button.dataset.type;
-      const form = document.querySelector(`.crud-form[data-type="${type}"]`);
-      if (!form) return;
-      const record = JSON.parse(button.dataset.record);
-      form.dataset.editId = button.dataset.id;
-      [...form.elements].forEach(field => {
-        if (!field.name || field.type === 'submit') return;
-        if (record[field.name] !== undefined && record[field.name] !== null) field.value = record[field.name];
-        if (field.name === 'active') field.value = '1';
-        if (field.name.startsWith('weight_') && record.weights) field.value = record.weights[field.name.slice(-1)] ?? field.value;
+
+  // Crear / actualizar catálogo (delegación en submit).
+  document.addEventListener('submit', async (event) => {
+    const form = event.target.closest('.crud-form');
+    if (!form) return;
+    event.preventDefault();
+    const payload = Object.fromEntries(new FormData(form).entries());
+    try {
+      const id = form.dataset.editId;
+      await api(id ? `/api/admin/catalog/${form.dataset.type}/${encodeURIComponent(id)}` : `/api/admin/catalog/${form.dataset.type}`, {
+        method: id ? 'PUT' : 'POST',
+        body: JSON.stringify(payload),
       });
-      if (type === 'schools') {
-        const municipality = form.querySelector('.municipality-select');
-        filterOptions(municipality, 'state', form.querySelector('.state-select')?.value ?? '');
-        if (record.municipality_id) municipality.value = record.municipality_id;
-      }
-      const submit = form.querySelector('button[type="submit"]');
-      if (submit) {
-        if (!submit.dataset.defaultLabel) submit.dataset.defaultLabel = submit.textContent;
-        submit.textContent = 'Guardar cambios';
-      }
-      form.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
+      delete form.dataset.editId;
+      await softRefreshKeepContext();
+    } catch (error) {
+      alert(error.message);
+    }
   });
-  document.querySelectorAll('.delete-record').forEach(button => {
-    button.addEventListener('click', async () => {
-      const ok = await aevumConfirm({
-        title: 'Dar de baja registro',
-        message: '¿Seguro que desea dar de baja este registro del catálogo?',
-        hint: 'Dejará de aparecer en la app después de sincronizar. Los históricos no se eliminan.',
-        confirmLabel: 'Dar de baja',
-        danger: true,
-      });
-      if (!ok) return;
-      try {
-        await api(`/api/admin/catalog/${button.dataset.type}/${encodeURIComponent(button.dataset.id)}`, { method: 'DELETE' });
-        await softRefreshKeepContext();
-      } catch (error) { alert(error.message); }
+
+  // Editar registro (delegación en click).
+  document.addEventListener('click', async (event) => {
+    const btn = event.target.closest('.edit-record');
+    if (!btn) return;
+    const type = btn.dataset.type;
+    const form = document.querySelector(`.crud-form[data-type="${type}"]`);
+    if (!form) return;
+    const record = JSON.parse(btn.dataset.record);
+    form.dataset.editId = btn.dataset.id;
+    [...form.elements].forEach(field => {
+      if (!field.name || field.type === 'submit') return;
+      if (record[field.name] !== undefined && record[field.name] !== null) field.value = record[field.name];
+      if (field.name === 'active') field.value = '1';
+      if (field.name.startsWith('weight_') && record.weights) field.value = record.weights[field.name.slice(-1)] ?? field.value;
     });
+    if (type === 'schools') {
+      const municipality = form.querySelector('.municipality-select');
+      filterOptions(municipality, 'state', form.querySelector('.state-select')?.value ?? '');
+      if (record.municipality_id) municipality.value = record.municipality_id;
+    }
+    const submit = form.querySelector('button[type="submit"]');
+    if (submit) {
+      if (!submit.dataset.defaultLabel) submit.dataset.defaultLabel = submit.textContent;
+      submit.textContent = 'Guardar cambios';
+    }
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  // Dar de baja registro (delegación en click).
+  document.addEventListener('click', async (event) => {
+    const btn = event.target.closest('.delete-record');
+    if (!btn) return;
+    const ok = await aevumConfirm({
+      title: 'Dar de baja registro',
+      message: '¿Seguro que desea dar de baja este registro del catálogo?',
+      hint: 'Dejará de aparecer en la app después de sincronizar. Los históricos no se eliminan.',
+      confirmLabel: 'Dar de baja',
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await api(`/api/admin/catalog/${btn.dataset.type}/${encodeURIComponent(btn.dataset.id)}`, { method: 'DELETE' });
+      await softRefreshKeepContext();
+    } catch (error) { alert(error.message); }
   });
 }
 
