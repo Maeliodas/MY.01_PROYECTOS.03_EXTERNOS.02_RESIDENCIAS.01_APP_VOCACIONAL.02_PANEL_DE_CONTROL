@@ -329,7 +329,7 @@ document.querySelectorAll('.department-question-form').forEach(form => {
 if (typeof Chart !== 'undefined') {
   const ink = '#33423a';
   const grid = 'rgba(44,66,54,.08)';
-  const palette = ['#1B396A','#2eaa63','#8ca48d','#a7baa9','#d3d5bd','#7b6f61','#9c8f7d','#667b70','#b0a58f','#718f7e'];
+  const palette = ['#1B396A','#2F6AAE','#5A8AC0','#8FA8C8','#B9C9DE','#C7D3E8','#DCE5F1','#0B1A30','#17325E','#132A4F'];
   const bar = (id, rows, horizontal=true) => {
     const el=document.getElementById(id); if(!el)return;
     new Chart(el,{type:'bar',data:{labels:(rows||[]).map(x=>x.label),datasets:[{data:(rows||[]).map(x=>x.value),backgroundColor:'#1B396A',borderRadius:5,borderSkipped:false}]},options:{indexAxis:horizontal?'y':'x',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,grid:{color:grid},ticks:{color:ink,precision:0}},y:{grid:{display:false},ticks:{color:ink}}}}});
@@ -385,7 +385,7 @@ function renderChartsFromData(payload) {
   destroyCharts();
   const ink = '#27352e';
   const grid = 'rgba(44,66,54,.08)';
-  const palette = ['#1B396A','#2eaa63','#8ca48d','#a7baa9','#d3d5bd','#7b6f61','#9c8f7d','#667b70','#b0a58f','#718f7e'];
+  const palette = ['#1B396A','#2F6AAE','#5A8AC0','#8FA8C8','#B9C9DE','#C7D3E8','#DCE5F1','#0B1A30','#17325E','#132A4F'];
   const bar = (id, rows, horizontal = true) => {
     const el = document.getElementById(id); if (!el) return;
     chartInstances[id] = new Chart(el, {
