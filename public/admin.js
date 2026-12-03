@@ -99,8 +99,6 @@ async function softRefreshKeepContext() {
 
     rebindCatalogUi();
     bindSuggestionButtons(document);
-// Evitar doble enlace al hacer softRefresh
-document.querySelectorAll('.crud-form, .delete-record, .edit-record').forEach(el => { el.dataset.bound = '1'; });
 
     activateView(ctx.view);
     if (ctx.view === 'catalogs') activateCatalogTab(ctx.catalog);
@@ -255,8 +253,6 @@ document.querySelectorAll('.delete-record').forEach(button => {
 
 function bindSuggestionButtons(root = document) {
   root.querySelectorAll('[data-suggestion]').forEach(button => {
-    if (button.dataset.bound === '1') return;
-    button.dataset.bound = '1';
     button.addEventListener('click', async () => {
       const action = button.dataset.action;
       const row = button.closest('.suggestion-row');
@@ -540,8 +536,6 @@ filterForm?.addEventListener('change', syncPdfLink);
 
 function rebindCatalogUi() {
   document.querySelectorAll('.catalog-search').forEach(input => {
-    if (input.dataset.bound === '1') return;
-    input.dataset.bound = '1';
     input.addEventListener('input', () => {
       const term = input.value.trim().toLocaleLowerCase('es');
       const table = input.closest('.table-card')?.querySelector('tbody');
@@ -551,8 +545,6 @@ function rebindCatalogUi() {
     });
   });
   document.querySelectorAll('.dependent-form').forEach(form => {
-    if (form.dataset.boundDep === '1') return;
-    form.dataset.boundDep = '1';
     const state = form.querySelector('.state-select');
     const municipality = form.querySelector('.municipality-select');
     const update = () => filterOptions(municipality, 'state', state?.value ?? '');
@@ -560,8 +552,6 @@ function rebindCatalogUi() {
     update();
   });
   document.querySelectorAll('.crud-form').forEach(form => {
-    if (form.dataset.bound === '1') return;
-    form.dataset.bound = '1';
     form.addEventListener('submit', async event => {
       event.preventDefault();
       const payload = Object.fromEntries(new FormData(form).entries());
@@ -579,8 +569,6 @@ function rebindCatalogUi() {
     });
   });
   document.querySelectorAll('.edit-record').forEach(button => {
-    if (button.dataset.bound === '1') return;
-    button.dataset.bound = '1';
     button.addEventListener('click', () => {
       const type = button.dataset.type;
       const form = document.querySelector(`.crud-form[data-type="${type}"]`);
@@ -607,8 +595,6 @@ function rebindCatalogUi() {
     });
   });
   document.querySelectorAll('.delete-record').forEach(button => {
-    if (button.dataset.bound === '1') return;
-    button.dataset.bound = '1';
     button.addEventListener('click', async () => {
       const ok = await aevumConfirm({
         title: 'Dar de baja registro',
