@@ -1,6 +1,25 @@
 const dataNode = document.getElementById('dashboard-data');
 const data = dataNode ? JSON.parse(dataNode.textContent) : {};
 
+// ── Restaurar pestaña activa tras recarga (location.reload) ──────────────────
+(function restoreActiveTab() {
+  const savedView = sessionStorage.getItem('aevum_view');
+  const savedTab = sessionStorage.getItem('aevum_catalog_tab');
+  if (!savedView && !savedTab) return;
+  sessionStorage.removeItem('aevum_view');
+  sessionStorage.removeItem('aevum_catalog_tab');
+  window.addEventListener('load', () => {
+    if (savedView) {
+      const btn = document.querySelector(`.nav-btn[data-view="${savedView}"]`);
+      if (btn) btn.click();
+    }
+    if (savedTab) {
+      const btn = document.querySelector(`.catalog-tab[data-catalog="${savedTab}"]`);
+      if (btn) btn.click();
+    }
+  }, { once: true });
+})();
+
 // ── Modal de confirmación (diseño del panel) ─────────────────────────────────
 function aevumConfirm({ title = '¿Continuar?', message = '', hint = '', confirmLabel = 'Aceptar', danger = false } = {}) {
   return new Promise((resolve) => {
@@ -114,6 +133,7 @@ async function softRefreshKeepContext() {
 // Navegación principal.
 document.querySelectorAll('.nav-btn').forEach(button => {
   button.addEventListener('click', () => {
+    sessionStorage.setItem('aevum_view', button.dataset.view);
     document.querySelectorAll('.nav-btn').forEach(x => x.classList.remove('active'));
     document.querySelectorAll('.view').forEach(x => x.classList.remove('active'));
     button.classList.add('active');
@@ -124,6 +144,7 @@ document.querySelectorAll('.nav-btn').forEach(button => {
 // Pestañas CRUD.
 document.querySelectorAll('.catalog-tab').forEach(button => {
   button.addEventListener('click', () => {
+    sessionStorage.setItem('aevum_catalog_tab', button.dataset.catalog);
     document.querySelectorAll('.catalog-tab').forEach(x => x.classList.remove('active'));
     document.querySelectorAll('.catalog-panel').forEach(x => x.classList.remove('active'));
     button.classList.add('active');
@@ -572,6 +593,10 @@ function rebindCatalogUi() {
         body: JSON.stringify(payload),
       });
       delete form.dataset.editId;
+      const activeTab = document.querySelector('.catalog-tab.active');
+      const activeView = document.querySelector('.nav-btn.active');
+      if (activeTab) sessionStorage.setItem('aevum_catalog_tab', activeTab.dataset.catalog);
+      if (activeView) sessionStorage.setItem('aevum_view', activeView.dataset.view);
       location.reload();
     } catch (error) {
       alert(error.message);
@@ -620,6 +645,10 @@ function rebindCatalogUi() {
     if (!ok) return;
     try {
       await api(`/api/admin/catalog/${btn.dataset.type}/${encodeURIComponent(btn.dataset.id)}`, { method: 'DELETE' });
+      const activeTab = document.querySelector('.catalog-tab.active');
+      const activeView = document.querySelector('.nav-btn.active');
+      if (activeTab) sessionStorage.setItem('aevum_catalog_tab', activeTab.dataset.catalog);
+      if (activeView) sessionStorage.setItem('aevum_view', activeView.dataset.view);
       location.reload();
     } catch (error) { alert(error.message); }
   });
