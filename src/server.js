@@ -948,7 +948,7 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
       // Logo TecNM a la izquierda del encabezado
       doc.image(ASSET('tecnm_horizontal.png'), marginL, 30, { width: logoW, height: logoH });
 
-      // Título en 3 líneas — fuente 14pt en negrita, alineado a la derecha del bloque (como el PDF aprobado)
+      // Título en 3 líneas — fuente 14pt en negrita, color azul institucional (#1B396A), alineado a la derecha del bloque (como el PDF aprobado)
       doc.fillColor(BLUE).font('Noto-Bold').fontSize(14)
         .text('Instituto Tecnológico de Tuxtepec -', textX, 40, { width: RX - textX, align: 'right' });
       doc.fillColor(BLUE).font('Noto-Bold').fontSize(14)
@@ -968,8 +968,9 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
       doc.fillColor(INK).font('Noto').fontSize(9)
         .text(`Reporte No. ${reportFolio}`, textX, 168, { width: RX - textX, align: 'right' });
 
+      // 1-2 renglones vacíos antes del contenido (espacio de separación del encabezado)
       doc.x = marginL;
-      doc.y = 182;
+      doc.y = 204;
       doc.fillColor(INK);
     }
 
@@ -998,31 +999,31 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
       const savedBottom = doc.page.margins.bottom;
       doc.page.margins.bottom = 0;
 
-      const footerY = pageH - 34;
+      const footerY = pageH - 44;
       // Logo ITTUX más grande para coincidir con el PDF aprobado
-      const logoH = 40;
+      const logoH = 52;
       const logoW = Math.round(logoH * 142 / 130) * 100 / 100; // aprox relación ITTUX.png
       const address = 'Calzada Dr. Víctor Bravo Ahuja No. 561, Col. Predio el Paraíso, C.P. 68350, San Juan Bautista Tuxtepec, Oaxaca. Tel. 287 875 6191, 287 52170 y 287 875 1880 ext. 110  e-mail: escolares@tuxtepec.tecnm.mx  |  www.tuxtepec.tecnm.mx';
+      const lineX = marginL + logoW + 12;
 
       for (let i = 0; i < range.count; i++) {
         doc.switchToPage(range.start + i);
         // Logo ITTUX a la izquierda del pie
         doc.image(ASSET('ITTUX.png'), marginL, footerY - logoH + 2, { width: logoW, height: logoH });
 
-        // Línea divisoria roja (guinda) a la derecha del logo, con espacio proporcional al tamaño del logo (1/4 de su altura)
-        const lineX = marginL + logoW + logoH / 4;
+        // Línea divisoria roja (guinda) debajo del logo
         doc.strokeColor(GUINDA).lineWidth(1.2)
-          .moveTo(lineX, footerY - 4)
-          .lineTo(RX, footerY - 4)
+          .moveTo(lineX, footerY - 6)
+          .lineTo(RX, footerY - 6)
           .stroke();
 
         // Dirección y contacto debajo de la línea, alineada a la izquierda
         doc.fillColor(MUTED).font('Noto').fontSize(7.5);
-        doc.text(address, lineX, footerY - logoH + 10, { width: RX - lineX, align: 'left' });
+        doc.text(address, lineX, footerY + 6, { width: RX - lineX, align: 'left' });
 
-        // Número de página debajo de la dirección, sin sobreposición
+        // Número de página debajo de la dirección, sin sobreposición, alineado a la derecha
         doc.fillColor(MUTED).font('Noto').fontSize(7.5)
-          .text(`Página ${i + 1} de ${range.count}`, lineX, footerY - logoH + 24, { width: RX - lineX, align: 'right' });
+          .text(`Página ${i + 1} de ${range.count}`, lineX, footerY + 20, { width: RX - lineX, align: 'right' });
 
         doc.x = marginL;
         doc.fillColor(INK);
