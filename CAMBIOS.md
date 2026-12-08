@@ -7,15 +7,16 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.1-1 (actual)
+## 1.3.1-3 (actual)
 
-Versión **1**, sub modificación semigrande **3**, subcambios menores **1**, revisión **1**.
-Inserción del logo del ITTUX en el pie de página del reporte PDF oficial, ubicado a la derecha sobre la numeración de página, junto a la línea divisoria, dirección institucional y contacto.
+Versión **1**, sub modificación semigrande **3**, subcambios menores **1**, revisión **3**.
+Ajuste final del diseño del reporte PDF oficial para que coincida exactamente con el PDF aprobado: encabezado con logo del TecNM a la izquierda y texto alineado a su derecha en 5 líneas (título en 3, unidad responsable en 2); pie de página con logo del ITTUX a la izquierda, línea divisoria roja y dirección institucional alineada a la derecha del logo.
 
 ### Cambios de esta versión
 
 **Reporte PDF**
-- `src/server.js`: `drawFooter()` actualizado para insertar el logo `ITTUX.png` (copiado de `app_vocacional/assets/institution/ITTUX.png`) a la derecha del pie, sobre la numeración "Página X de Y", debajo de la línea divisoria y alineado con el bloque de dirección a la izquierda.
+- `src/server.js`: `drawHeader()` reescrito para mostrar el logo del TecNM a la izquierda y todo el texto del encabezado alineado a su derecha (título en 3 líneas y unidad responsable en 2), con fecha izquierda y folio derecha.
+- `src/server.js`: `drawFooter()` reescrito para insertar el logo `ITTUX.png` a la izquierda del pie, con línea divisoria roja (color guinda) y dirección institucional alineada a la derecha del logo, sin logo en el pie del PDF aprobado anterior.
 
 ---
 
