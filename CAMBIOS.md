@@ -7,7 +7,20 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.1-3 (actual)
+## 1.3.1-4 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **1**, revisión **4**.
+Ajuste final de alineación del encabezado y pie de página del reporte PDF oficial para que coincida exactamente con el PDF aprobado: título y unidad responsable alineados a la derecha del logo TecNM; fecha y folio en líneas separadas dentro del bloque derecho; dirección institucional iniciando después del logo ITTUX en el pie.
+
+### Cambios de esta versión
+
+**Reporte PDF**
+- `src/server.js`: `drawHeader()` reescrito para alinear el texto del encabezado (título en 3 líneas y unidad responsable en 2) a la derecha del logo TecNM, con fecha en línea izquierda y folio en línea derecha dentro del bloque derecho del encabezado.
+- `src/server.js`: `drawFooter()` ajustado para que la dirección institucional arranque después del logo ITTUX, dejando espacio entre el logo y la línea divisoria guinda.
+
+---
+
+## 1.3.1-3 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **1**, revisión **3**.
 Ajuste final del diseño del reporte PDF oficial para que coincida exactamente con el PDF aprobado: encabezado con logo del TecNM a la izquierda y texto alineado a su derecha en 5 líneas (título en 3, unidad responsable en 2); pie de página con logo del ITTUX a la izquierda, línea divisoria roja y dirección institucional alineada a la derecha del logo.
@@ -270,11 +283,6 @@ Initial commit.
 
 ### Cambios pendientes sin commitear (sesión actual)
 
-- `CAMBIOS.md`: registro de versión 1.2.4-4 y detalle de commits históricos.
-- `src/server.js`: endpoint `GET /api/auth/session`, `Cache-Control` global, redirección `/login` a dashboard si hay sesión activa, headers anti-caché en ruta `GET /` (dashboard), fix `generatedCatalogId()` para municipios (ID corto de 13 caracteres que cabe en `VARCHAR(16)`).
-- `views/login.ejs`: verificación de sesión al cargar (respeta `require_reauth`), limpieza de formulario, `autocomplete="off"` / `autocomplete="new-password"`, `pageshow` establece `require_reauth` al restaurar desde bfcache.
-- `views/dashboard.ejs`: verificación de sesión al cargar, `pagehide` establece `require_reauth` al salir, `pageshow` redirige a `/login` si `require_reauth` está activo (bfcache).
-- `public/styles.css`: paleta verde `#00923F` → azul institucional `#1B396A` y variantes.
-- `public/admin.js`: paleta Chart.js a 10 variantes de azul institucional; `rebindCatalogUi()` y `bindSuggestionButtons()` usan event delegation en `document` (input, change, submit, click); tras submit/delete exitoso en catálogos se ejecuta `refreshCatalogPanel(type)` que hace `fetch('/')`, parsea con `DOMParser`, reemplaza solo el `innerHTML` del panel `#catalog-<type>` y actualiza versión/badge en sidebar — sin `location.reload()` ni `sessionStorage`.
-- `public/manifest.json`: `theme_color` a `#1B396A`.
-- `views/dashboard.ejs` y `views/login.ejs`: meta `theme-color` a `#1B396A`.
+- `CAMBIOS.md`: registro de versión 1.3.1-4 (ajuste de alineación de encabezado y pie del reporte PDF).
+- `README.md`: conflicto de merge resuelto; contenido del panel web mantenido sin marcadores de merge.
+- `src/server.js`: `drawHeader()` reescrito para alinear título y unidad responsable a la derecha del logo TecNM, fecha y folio en líneas separadas dentro del bloque derecho; `drawFooter()` ajustado para que la dirección institucional arranque después del logo ITTUX.

@@ -1,5 +1,3 @@
-<<<<<<< HEAD
-<<<<<<< HEAD
 <div align="center">
 
   # Panel web 1.2.2
@@ -80,11 +78,3 @@ Detalle en [`CAMBIOS.md`](CAMBIOS.md) (sección superior = revisión actual). Re
 <div align="center">
   <sub>Instituto Tecnológico de Tuxtepec · Panel web 1.2.2 · Uso institucional restringido</sub>
 </div>
-=======
-# MY.01_PROYECTOS.03_EXTERNOS.02_RESIDENCIAS.01_APP_VOCACIONAL.02_PANEL_DE_CONTROL
-REPOSITORIO OFICIAL DEL ADMIN PANEL 
->>>>>>> 3d2c4ff1ac534315f91346089033581f8a19605f
-=======
-# MY.01_PROYECTOS.03_EXTERNOS.02_RESIDENCIAS.01_APP_VOCACIONAL.02_PANEL_DE_CONTROL
-REPOSITORIO OFICIAL DEL ADMIN PANEL 
->>>>>>> 3d2c4ff1ac534315f91346089033581f8a19605f
