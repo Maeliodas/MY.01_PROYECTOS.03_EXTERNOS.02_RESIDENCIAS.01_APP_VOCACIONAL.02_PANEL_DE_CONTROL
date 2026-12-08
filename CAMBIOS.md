@@ -307,21 +307,37 @@ Initial commit.
 
 | Commit | Versión | Commit message | Archivos modificados |
 |--------|---------|----------------|----------------------|
-| `2c05425` | `1.2.2-9` | MODIFICACIONES DE SEGURIDAD V1 | `src/server.js` (+5 líneas) |
-| `c9e90a4` | `1.2.2-8` | MODIFICACION DE COLORES V2 | `public/admin.js` (+2/-2 líneas) |
-| `b1ce8e9` | `1.2.2-7` | MODIFICACION BOTON LOGIN V2 | `public/styles.css` (+3/-3 líneas) |
-| `f9e6cf5` | `1.2.2-6` | MODIFICACION BOTON LOGIN | `public/styles.css` (+1/-1 líneas) |
-| `8d9d8e5` | `1.2.2-5` | MOFICIACION DE GUI | `public/styles.css` (+1/-1 líneas) |
-| `0b7a521` | `1.2.2-4` | MODIFICACION DE COLORES A AZUL INSTITUCIONAL | `public/styles.css` (+9/-9 líneas) |
-| `639b2c2` | `1.2.2-3` | CAMBIO DE COLORES DE INTERFACES | `public/admin.js` (+7/-7), `public/manifest.json` (+1/-1), `public/styles.css` (+3/-3), `views/dashboard.ejs` (+1/-1), `views/login.ejs` (+1/-1) |
-| `a8bf445` | `1.2.2-2` | Modificacion de la BD y server js | `CAMBIOS.md` (+14/-14), `sql/schema.sql` (+32117/-32117), `sql/schema_sin_otra_escuela.sql` (-15208), `src/server.js` (+30/-30) |
+| `8ed32e2` | `1.3.1-6` | NUEVA VERSION 1.3.1-6 | `CAMBIOS.md` (19++/--), `src/server.js` (36++/--) |
+| `d8f700a` | `1.3.1-5` | NUEVA VERSION 1.3.1-5 | `CAMBIOS.md` (14++/--), `src/server.js` (45++/--) |
+| `26c6ef0` | `1.3.1-3` | NUEVA VERSION 1.3.1-3 | `CAMBIOS.md` (26++/--), `README.md` (--10), `src/server.js` (26++/--) |
+| `8cd0e2d` | `1.3.1-3` | NUEVA VERSION 1.3.1-3 | `CAMBIOS.md` (9++/--), `src/server.js` (56++/--) |
+| `3c8b5a0` | `1.3.1-1` | NUEVA VERSION 1.3.1-1 | `CAMBIOS.md` (28++/--), `assets/ITTUX.png` (bin), `src/server.js` (105++/--) |
+| `bc96590` | `1.2.4-4` | NUEVA VERSION 1.2.4-4 | `CAMBIOS.md` (22++/--), `public/admin.js` (58++/--) |
+| `09fff7a` | `1.2.4-3` | NUEVA VERSION 1.2.4-3 | `CAMBIOS.md` (14++/--), `public/admin.js` (29++/--) |
+| `2783565` | `1.2.4-2` | NUEVA VERSION 1.2.4-2 | `CAMBIOS.md` (23++/--), `public/admin.js` (4++/--) |
+| `73f60c1` | `1.2.4-1` | NUEVA VERSION 1.2.4-1 | `CAMBIOS.md` (21++/--), `public/admin.js` (209++/--) |
+| `090b985` | `1.2.4-0` | NUEVA VERSION 1.2.4-0 | `CAMBIOS.md` (15++/--), `public/admin.js` (--14) |
+| `b1ae28d` | `1.2.3-7` | NUEVA VERSION 1.2.3-7 | `CAMBIOS.md` (89++/--), `src/server.js` (1++) |
+| `06e9c3b` | `1.2.3-6.1` | NUEVA VERSION 1.2.3-6.1 | — |
+| `ecc3995` | `1.2.3-6` | NUEVA VERSION 1.2.3-6 | `CAMBIOS.md` (10++/--), `views/dashboard.ejs` (8++/--), `views/login.ejs` (--2) |
+| `5a025f0` | `1.2.3-4` | NUEVA VERSION 1.2.3-4 | `CAMBIOS.md` (15++/--), `views/dashboard.ejs` (10++/--), `views/login.ejs` (20++/--) |
+| `1d1b690` | `1.2.3-2` | NUEVA VERSION 1.2.3-2 | `CAMBIOS.md` (13++/--), `src/server.js` (3++), `views/dashboard.ejs` (25++/--) |
+| `a90505d` | `1.2.3-0` | PANEL WEB VERSION 1.2.3-0 | `CAMBIOS.md` (57++/--), `src/server.js` (8++), `views/login.ejs` (23++/--) |
+| `2c05425` | `1.2.2-2` | MODIFICACIONES DE SEGURIDAD V1 | `src/server.js` (5++) |
+| `c9e90a4` | `1.2.2-2` | MODIFICACION DECOLORES V2 | `public/admin.js` (4++/--) |
+| `b1ce8e9` | `1.2.2-2` | MODIFICACION BOTON LOGIN V2 | `public/styles.css` (6++/--) |
+| `f9e6cf5` | `1.2.2-2` | MODIFICACION BOTON LOGIN | `public/styles.css` (2+/−) |
+| `8d9d8e5` | `1.2.2-2` | MOFICIACION DE GUI | `public/styles.css` (2+/−) |
+| `0b7a521` | `1.2.2-2` | MODIFICACION DE COLORES A AZUL INTITUCIONAL | `public/styles.css` (18++/--) |
+| `639b2c2` | `1.2.2-2` | CAMBIO DE COLORES DE INTERFACES | `public/admin.js` (14++/--), `public/manifest.json` (2+/−), `public/styles.css` (6++/--), `views/dashboard.ejs` (2+/−), `views/login.ejs` (2+/−) |
+| `a8bf445` | `1.2.2-2` | Modificacion de la BD y server js | `CAMBIOS.md` (14+/−), `sql/schema.sql` (32117++/--), `sql/schema_sin_otra_escuela.sql` (--15208), `src/server.js` (30+/−) |
 | `ce3981e` | `1.2.2-1` | panel web base | `.env.example`, `.gitignore`, `CAMBIOS.md`, `README.md`, `assets/` (7 imágenes), `fonts/` (4 TTF Noto Sans), `package-lock.json`, `package.json`, `public/admin.js` |
-| `3d2c4ff` | `1.2.2-0` | Initial commit | `README.md` (+2 líneas) |
+| `3d2c4ff` | `1.2.2-0` | Initial commit | `README.md` (2++) |
 
 **Nomenclatura:** `X.Y.Z-R` → versión **1**, sub modificación semigrande **2**, subcambios menores **Z**, revisión **R**. Cada commit del historial suma +1 a la revisión (R).
 
 ### Cambios pendientes sin commitear (sesión actual)
 
-- `CAMBIOS.md`: registro de versión 1.3.1-7 (ajuste final de encabezado y pie del reporte PDF).
+- `CAMBIOS.md`: registro de versión 1.3.1-7 (ajuste final de encabezado y pie del reporte PDF) y tabla de historial de commits con nombres reales del historial de git.
 - `README.md`: conflicto de merge resuelto; contenido del panel web mantenido sin marcadores de merge.
 - `src/server.js`: `drawHeader()` título 14pt negrita color azul institucional, `doc.y = 204` para separación antes del contenido. `drawFooter()` logo ITTUX más grande (logoH=52), línea guinda debajo del logo, dirección debajo de la línea, paginado en línea propia para evitar sobreposición.
