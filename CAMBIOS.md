@@ -7,12 +7,36 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.2.4-4 (actual)
+## 1.3.1-1 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **1**, revisión **1**.
+Inserción del logo del ITTUX en el pie de página del reporte PDF oficial, ubicado a la derecha sobre la numeración de página, junto a la línea divisoria, dirección institucional y contacto.
+
+### Cambios de esta versión
+
+**Reporte PDF**
+- `src/server.js`: `drawFooter()` actualizado para insertar el logo `ITTUX.png` (copiado de `app_vocacional/assets/institution/ITTUX.png`) a la derecha del pie, sobre la numeración "Página X de Y", debajo de la línea divisoria y alineado con el bloque de dirección a la izquierda.
+
+---
+
+## 1.3.0-0 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **0**, revisión **0**.
+Rediseño de encabezado y pie de página del reporte PDF oficial al formato aprobado por la institución: encabezado centrado sin logotipos con nombre del plantel, Subdirección de Planeación y Vinculación, Departamento de Servicios Escolares, fecha y folio en la misma línea; pie de página con línea divisoria, dirección y contacto del ITTPE a la izquierda y numeración "Página X de Y" a la derecha.
+
+### Cambios de esta versión
+
+**Reporte PDF**
+- `src/server.js`: `drawHeader()` reescrito para mostrar encabezado centrado sin imágenes ni filetes, con datos del plantel y folio en línea. `drawFooter()` reescrito con línea divisoria, dirección institucional completa a la izquierda y numeración de página a la derecha, sin logos de certificación ni filete guinda §4.2.
+
+---
+
+## 1.2.4-4 (anterior)
 
 Versión **1**, sub modificación semigrande **2**, subcambios menores **4**, revisión **4**.
 Rediseño visual institucional a azul TecNM Pantone 294 C `#1B396A`, refuerzo de seguridad de sesión (sesión invalidada al navegar atrás/adelante, incl. back-forward cache), fix de longitud de ID en catálogo de municipios y refresco automático de catálogos sin recargar página completa (event delegation + innerHTML parcial).
 
-### Cambios de esta sesión (commits locales sin subir)
+### Cambios de esta versión (commits locales sin subir)
 
 **Diseño visual — azul institucional TecNM**
 - `public/styles.css`: paleta completa migrada de verde `#00923F` a azul institucional `#1B396A` y variantes (`#0B1A30`, `#2F6AAE`, `#5A8AC0`, `#8FA8C8`, `#B9C9DE`, `#C7D3E8`, `#DCE5F1`, `#17325E`, `#132A4F`). Variables `:root`, sidebar, botones primarios, pestañas activas, estado de conexión, inputs, cards, modales, tabla, login, gradiente de marca, fondos y sombras.

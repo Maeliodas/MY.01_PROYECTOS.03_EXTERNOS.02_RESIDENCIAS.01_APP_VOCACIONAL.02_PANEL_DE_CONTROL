@@ -940,40 +940,22 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
      */
     function drawHeader() {
       const RX = pageW - marginR;
-      // ── bloque izquierdo: logotipos ──────────────────────────────────
-      const sepH = 33;
-      const sepW = Math.round(sepH * ASPECT.sep * 100) / 100;
-      doc.image(ASSET('sep_educacion.png'), marginL, 55, { width: sepW, height: sepH });
-      // filete vertical separador — dorado (medido: RGB 174,132,32)
-      const sepVX = marginL + sepW + 14;
-      doc.strokeColor('#AE8420').lineWidth(0.9)
-        .moveTo(sepVX, 58)
-        .lineTo(sepVX, 85)
-        .stroke();
-      const tecH = 28;
-      const tecW = Math.round(tecH * ASPECT.tecnm * 100) / 100;
-      doc.image(ASSET('tecnm_horizontal.png'), sepVX + 14, 58, { width: tecW, height: tecH });
+      // Encabezado centrado sin logotipos (formato aprobado)
+      doc.fillColor(BLUE).font('Noto-Bold').fontSize(11)
+        .text('Instituto Tecnológico de Tuxtepec - Sistema de reportes de la plataforma integral de orientación vocacional', marginL, 45, { width: contentW, align: 'center' });
+      doc.fillColor(INK).font('Noto').fontSize(9)
+        .text('Subdirección de Planeación y Vinculación', marginL, 62, { width: contentW, align: 'center' });
+      doc.fillColor(INK).font('Noto').fontSize(9)
+        .text('Departamento de Servicios Escolares', marginL, 74, { width: contentW, align: 'center' });
 
-      // ── bloque derecho: escudo + plantel + datos del documento ───────
-      const escH = 68;
-      const escW = Math.round(escH * ASPECT.escudo * 100) / 100;
-      doc.image(ASSET('escudo_nacional_gris.png'), RX - escW, 40, { width: escW, height: escH });
-
-      const rightW = 340;
-      const rightX = RX - rightW;
-      // §4.2 imprime el nombre del plantel en negro; el azul Pantone 294 C
-      // queda reservado para titulares y series de datos del cuerpo.
-      doc.fillColor(INK).font('Noto-Bold').fontSize(10)
-        .text('Instituto Tecnológico de Tuxtepec', rightX, 123, { width: rightW, align: 'right' });
-      doc.fillColor(INK).font('Noto').fontSize(8)
-        .text('Subdirección Académica', rightX, 134, { width: rightW, align: 'right' });
-      doc.fillColor(INK).font('Noto').fontSize(9.5)
-        .text(`Tuxtepec, Oaxaca, ${issuedDate}`, rightX, 160, { width: rightW, align: 'right' });
-      doc.fillColor(INK).font('Noto').fontSize(9.5)
-        .text(`Reporte No. ${reportFolio}`, rightX, 175, { width: rightW, align: 'right' });
+      // Fecha y folio en la misma línea: fecha izquierda, folio derecha
+      doc.fillColor(INK).font('Noto').fontSize(9)
+        .text(`Tuxtepec, Oaxaca, ${issuedDate}`, marginL, 92, { width: contentW / 2, align: 'left' });
+      doc.fillColor(INK).font('Noto').fontSize(9)
+        .text(`Reporte No. ${reportFolio}`, marginL + contentW / 2, 92, { width: contentW / 2, align: 'right' });
 
       doc.x = marginL;
-      doc.y = 200;
+      doc.y = 112;
       doc.fillColor(INK);
     }
 
@@ -999,51 +981,30 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
     function drawFooter() {
       const range = doc.bufferedPageRange();
       const RX = pageW - marginR;
-      const wmH = 34;
-      const wmW = Math.round(wmH * ASPECT.wordmark * 100) / 100;
-      // El filete empieza a la derecha del logotipo, como en §4.2.
-      const ruleX = marginL + wmW + 14;
-      const blockW = RX - ruleX;
       const savedBottom = doc.page.margins.bottom;
-      doc.page.margins.bottom = 0;   // maxY pasa a ser pageH: sin auto-addPage
+      doc.page.margins.bottom = 0;
 
-      // Logos de certificación: en §4.2 van SOBRE el filete, alineados al
-      // margen derecho (medido: x 418..574, y 671..718, es decir 2 pts por
-      // encima del filete de y 720).
-      const certH = 30;
-      const certIgW = Math.round(certH * ASPECT.certIg * 100) / 100;
-      const certLpW = Math.round(certH * ASPECT.certLp * 100) / 100;
-      const certGap = 12;
-      const certBlockW = certIgW + certGap + certLpW;
-      const certX = RX - certBlockW;
-      const certY = pageH - 76 - certH;
+      const footerY = pageH - 46;
+      const logoH = 22;
+      const logoW = Math.round(logoH * 142 / 130) * 100 / 100; // aprox relación ITTUX.png
+      const address = 'Calzada Dr. Víctor Bravo Ahuja No. 561, Col. Predio el Paraíso, C.P. 68350, San Juan Bautista Tuxtepec, Oaxaca. Tel. 287 875 6191, 287 52170 y 287 875 1880 ext. 110  e-mail: escolares@tuxtepec.tecnm.mx  |  www.tuxtepec.tecnm.mx';
 
       for (let i = 0; i < range.count; i++) {
         doc.switchToPage(range.start + i);
-        // logotipo del plantel, a la izquierda del filete (lo cruza, como
-        // el aniversario de §4.2)
-        doc.image(ASSET('tecnm_ittux_wordmark.png'), marginL, pageH - 80, { width: wmW, height: wmH });
-        // filete guinda §4.2
-        doc.strokeColor(GUINDA).lineWidth(3.6)
-          .moveTo(ruleX, pageH - 72)
-          .lineTo(RX, pageH - 72)
+        // Línea divisoria fina arriba del pie
+        doc.strokeColor(LINE).lineWidth(0.5)
+          .moveTo(marginL, footerY - 8)
+          .lineTo(RX, footerY - 8)
           .stroke();
-        // logos de certificación sobre el filete, alineados a la derecha
-        doc.image(ASSET('cert_igualdad.png'), certX, certY, { width: certIgW, height: certH });
-        doc.image(ASSET('cert_libreplastico.png'), certX + certIgW + certGap, certY, { width: certLpW, height: certH });
-        doc.fillColor(MUTED).font('Noto').fontSize(6.5);
-        doc.text(
-          'Calzada Dr. Víctor Bravo Ahuja No. 561, Col. Predio el Paraíso, C.P. 68350, San Juan Bautista Tuxtepec, Oaxaca.',
-          ruleX, pageH - 67, { width: blockW, align: 'left' },
-        );
-        doc.text(
-          'Tel. 287 875 6191, 287 52170 y 287 875 1880  ·  cyd_tuxtepec@tecnm.mx  ·  tecnm.mx  ·  tuxtepec.tecnm.mx',
-          ruleX, pageH - 57, { width: blockW, align: 'left' },
-        );
-        doc.text(
-          `Página ${i + 1} de ${range.count}`,
-          ruleX, pageH - 45, { width: blockW, align: 'right' },
-        );
+
+        // Logo ITTUX a la derecha, sobre el número de página
+        doc.image(ASSET('ITTUX.png'), RX - logoW, footerY - logoH - 4, { width: logoW, height: logoH });
+        doc.fillColor(MUTED).font('Noto').fontSize(7.5)
+          .text(`Página ${i + 1} de ${range.count}`, RX - logoW, footerY - 2, { width: logoW, align: 'center' });
+
+        doc.fillColor(MUTED).font('Noto').fontSize(7.5);
+        doc.text(address, marginL, footerY, { width: RX - logoW - marginL - 10, align: 'left' });
+
         doc.x = marginL;
         doc.fillColor(INK);
       }
