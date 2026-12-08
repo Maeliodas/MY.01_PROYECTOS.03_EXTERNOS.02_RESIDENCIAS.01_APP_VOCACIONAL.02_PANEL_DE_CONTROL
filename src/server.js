@@ -940,35 +940,36 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
      */
     function drawHeader() {
       const RX = pageW - marginR;
-      const logoH = 32;
+      // Logo TecNM más grande para que el texto del bloque derecho empiece en x≈236 (como el PDF aprobado)
+      const logoH = 78;
       const logoW = Math.round(logoH * ASPECT.tecnm * 100) / 100; // tecm_horizontal.png
-      const textX = marginL + logoW + 10;
+      const textX = marginL + logoW + 12;
 
       // Logo TecNM a la izquierda del encabezado
-      doc.image(ASSET('tecnm_horizontal.png'), marginL, 40, { width: logoW, height: logoH });
+      doc.image(ASSET('tecnm_horizontal.png'), marginL, 30, { width: logoW, height: logoH });
 
-      // Título en 3 líneas — texto alineado a la derecha del logo (como el PDF aprobado)
+      // Título en 3 líneas — fuente 11pt, alineado a la derecha del bloque (como el PDF aprobado)
       doc.fillColor(BLUE).font('Noto-Bold').fontSize(11)
-        .text('Instituto Tecnológico de Tuxtepec -', textX, 42, { width: RX - textX, align: 'right' });
+        .text('Instituto Tecnológico de Tuxtepec -', textX, 40, { width: RX - textX, align: 'right' });
       doc.fillColor(BLUE).font('Noto-Bold').fontSize(11)
-        .text('Sistema de reportes de la plataforma', textX, 54, { width: RX - textX, align: 'right' });
+        .text('Sistema de reportes de la plataforma', textX, 60, { width: RX - textX, align: 'right' });
       doc.fillColor(BLUE).font('Noto-Bold').fontSize(11)
-        .text('integral de orientación vocacional', textX, 66, { width: RX - textX, align: 'right' });
+        .text('integral de orientación vocacional', textX, 80, { width: RX - textX, align: 'right' });
 
-      // Unidad responsable debajo del título, alineada a la derecha
+      // Unidad responsable — fuente 9pt, alineada a la derecha del bloque
       doc.fillColor(INK).font('Noto').fontSize(9)
-        .text('Subdirección de Planeación y Vinculación', textX, 78, { width: RX - textX, align: 'right' });
+        .text('Subdirección de Planeación y Vinculación', textX, 110, { width: RX - textX, align: 'right' });
       doc.fillColor(INK).font('Noto').fontSize(9)
-        .text('Departamento de Servicios Escolares', textX, 90, { width: RX - textX, align: 'right' });
+        .text('Departamento de Servicios Escolares', textX, 124, { width: RX - textX, align: 'right' });
 
-      // Fecha en su propia línea (izquierda del bloque derecho), folio debajo (derecha)
+      // Fecha y folio en líneas separadas dentro del bloque derecho (como el PDF aprobado)
       doc.fillColor(INK).font('Noto').fontSize(9)
-        .text(`Tuxtepec, Oaxaca, ${issuedDate}`, textX, 102, { width: RX - textX, align: 'left' });
+        .text(`Tuxtepec, Oaxaca, ${issuedDate}`, textX, 144, { width: RX - textX, align: 'left' });
       doc.fillColor(INK).font('Noto').fontSize(9)
-        .text(`Reporte No. ${reportFolio}`, textX, 114, { width: RX - textX, align: 'right' });
+        .text(`Reporte No. ${reportFolio}`, textX, 158, { width: RX - textX, align: 'right' });
 
       doc.x = marginL;
-      doc.y = 130;
+      doc.y = 176;
       doc.fillColor(INK);
     }
 
@@ -998,7 +999,8 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
       doc.page.margins.bottom = 0;
 
       const footerY = pageH - 34;
-      const logoH = 18;
+      // Logo ITTUX más grande para coincidir con el PDF aprobado
+      const logoH = 24;
       const logoW = Math.round(logoH * 142 / 130) * 100 / 100; // aprox relación ITTUX.png
       const address = 'Calzada Dr. Víctor Bravo Ahuja No. 561, Col. Predio el Paraíso, C.P. 68350, San Juan Bautista Tuxtepec, Oaxaca. Tel. 287 875 6191, 287 52170 y 287 875 1880 ext. 110  e-mail: escolares@tuxtepec.tecnm.mx  |  www.tuxtepec.tecnm.mx';
 
@@ -1008,18 +1010,19 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
         doc.image(ASSET('ITTUX.png'), marginL, footerY - logoH + 2, { width: logoW, height: logoH });
 
         // Línea divisoria roja (guinda) a la derecha del logo
-        const lineX = marginL + logoW + 100;
+        const lineX = marginL + logoW + 15;
         doc.strokeColor(GUINDA).lineWidth(1.2)
-          .moveTo(lineX, footerY - 2)
-          .lineTo(RX, footerY - 2)
+          .moveTo(lineX, footerY - 4)
+          .lineTo(RX, footerY - 4)
           .stroke();
 
-        // Dirección y contacto a la derecha del logo (alineada a la izquierda del bloque derecho)
+        // Dirección y contacto a la derecha del logo (alineada a la izquierda)
         doc.fillColor(MUTED).font('Noto').fontSize(7.5);
         doc.text(address, lineX, footerY - logoH + 4, { width: RX - lineX, align: 'left' });
-        // Número de página debajo de la dirección
+
+        // Número de página debajo de la dirección, sin sobreposición (línea propia, más abajo)
         doc.fillColor(MUTED).font('Noto').fontSize(7.5)
-          .text(`Página ${i + 1} de ${range.count}`, lineX, footerY - logoH + 14, { width: RX - lineX, align: 'right' });
+          .text(`Página ${i + 1} de ${range.count}`, lineX, footerY - logoH + 24, { width: RX - lineX, align: 'right' });
 
         doc.x = marginL;
         doc.fillColor(INK);

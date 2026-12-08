@@ -7,16 +7,16 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.1-4 (actual)
+## 1.3.1-5 (actual)
 
-Versión **1**, sub modificación semigrande **3**, subcambios menores **1**, revisión **4**.
-Ajuste final de alineación del encabezado y pie de página del reporte PDF oficial para que coincida exactamente con el PDF aprobado: título y unidad responsable alineados a la derecha del logo TecNM; fecha y folio en líneas separadas dentro del bloque derecho; dirección institucional iniciando después del logo ITTUX en el pie.
+Versión **1**, sub modificación semigrande **3**, subcambios menores **1**, revisión **5**.
+Ajuste final de dimensiones y alineación del encabezado y pie de página del reporte PDF oficial para que coincida exactamente con el PDF aprobado: logos TecNM e ITTUX más grandes; título de 11pt y unidad responsable alineados a la derecha del logo TecNM; fecha y folio en líneas separadas dentro del bloque derecho; línea divisoria guinda sin sobreposición con la dirección; paginado en línea propia debajo de la dirección.
 
 ### Cambios de esta versión
 
 **Reporte PDF**
-- `src/server.js`: `drawHeader()` reescrito para alinear el texto del encabezado (título en 3 líneas y unidad responsable en 2) a la derecha del logo TecNM, con fecha en línea izquierda y folio en línea derecha dentro del bloque derecho del encabezado.
-- `src/server.js`: `drawFooter()` ajustado para que la dirección institucional arranque después del logo ITTUX, dejando espacio entre el logo y la línea divisoria guinda.
+- `src/server.js`: `drawHeader()` reescrito con logo TecNM más grande (logoH=78), título en 3 líneas a 11pt alineado a la derecha del bloque, unidad responsable en 2 líneas a 9pt alineada a la derecha, fecha y folio en líneas separadas (fecha izquierda del bloque, folio derecha) dentro del bloque derecho del encabezado.
+- `src/server.js`: `drawFooter()` reescrito con logo ITTUX más grande (logoH=24), línea divisoria guinda desplazada después del logo (+15px), dirección institucional alineada a la izquierda después del logo, y paginado en línea propia (+24px) para evitar sobreposición con la dirección.
 
 ---
 
@@ -283,6 +283,6 @@ Initial commit.
 
 ### Cambios pendientes sin commitear (sesión actual)
 
-- `CAMBIOS.md`: registro de versión 1.3.1-4 (ajuste de alineación de encabezado y pie del reporte PDF).
+- `CAMBIOS.md`: registro de versión 1.3.1-5 (ajuste de dimensiones y alineación de encabezado y pie del reporte PDF).
 - `README.md`: conflicto de merge resuelto; contenido del panel web mantenido sin marcadores de merge.
-- `src/server.js`: `drawHeader()` reescrito para alinear título y unidad responsable a la derecha del logo TecNM, fecha y folio en líneas separadas dentro del bloque derecho; `drawFooter()` ajustado para que la dirección institucional arranque después del logo ITTUX.
+- `src/server.js`: `drawHeader()` reescrito con logo TecNM más grande (logoH=78), título 11pt alineado a la derecha del bloque, unidad responsable en 2 líneas alineada a la derecha, fecha y folio en líneas separadas dentro del bloque derecho del encabezado. `drawFooter()` reescrito con logo ITTUX más grande (logoH=24), línea guinda desplazada después del logo, dirección alineada a la izquierda después del logo, paginado en línea propia para evitar sobreposición.
