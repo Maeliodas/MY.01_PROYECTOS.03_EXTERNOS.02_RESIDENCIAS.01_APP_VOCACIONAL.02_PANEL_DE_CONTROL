@@ -1,25 +1,6 @@
 const dataNode = document.getElementById('dashboard-data');
 const data = dataNode ? JSON.parse(dataNode.textContent) : {};
 
-// ── Restaurar pestaña activa tras recarga (location.reload) ──────────────────
-(function restoreActiveTab() {
-  const savedView = sessionStorage.getItem('aevum_view');
-  const savedTab = sessionStorage.getItem('aevum_catalog_tab');
-  if (!savedView && !savedTab) return;
-  sessionStorage.removeItem('aevum_view');
-  sessionStorage.removeItem('aevum_catalog_tab');
-  window.addEventListener('load', () => {
-    if (savedView) {
-      const btn = document.querySelector(`.nav-btn[data-view="${savedView}"]`);
-      if (btn) btn.click();
-    }
-    if (savedTab) {
-      const btn = document.querySelector(`.catalog-tab[data-catalog="${savedTab}"]`);
-      if (btn) btn.click();
-    }
-  }, { once: true });
-})();
-
 // ── Modal de confirmación (diseño del panel) ─────────────────────────────────
 function aevumConfirm({ title = '¿Continuar?', message = '', hint = '', confirmLabel = 'Aceptar', danger = false } = {}) {
   return new Promise((resolve) => {
@@ -305,7 +286,7 @@ function bindSuggestionButtons(root = document) {
       if (typeof window.__aevumRefreshSuggestions === 'function') {
         await window.__aevumRefreshSuggestions();
       } else {
-        await softRefreshKeepContext();
+        await refreshCatalogPanel('suggestions');
       }
     } catch (error) { alert(error.message); }
   });
@@ -593,11 +574,7 @@ function rebindCatalogUi() {
         body: JSON.stringify(payload),
       });
       delete form.dataset.editId;
-      const activeTab = document.querySelector('.catalog-tab.active');
-      const activeView = document.querySelector('.nav-btn.active');
-      if (activeTab) sessionStorage.setItem('aevum_catalog_tab', activeTab.dataset.catalog);
-      if (activeView) sessionStorage.setItem('aevum_view', activeView.dataset.view);
-      location.reload();
+      await refreshCatalogPanel(form.dataset.type);
     } catch (error) {
       alert(error.message);
     }
@@ -645,13 +622,34 @@ function rebindCatalogUi() {
     if (!ok) return;
     try {
       await api(`/api/admin/catalog/${btn.dataset.type}/${encodeURIComponent(btn.dataset.id)}`, { method: 'DELETE' });
-      const activeTab = document.querySelector('.catalog-tab.active');
-      const activeView = document.querySelector('.nav-btn.active');
-      if (activeTab) sessionStorage.setItem('aevum_catalog_tab', activeTab.dataset.catalog);
-      if (activeView) sessionStorage.setItem('aevum_view', activeView.dataset.view);
-      location.reload();
+      await refreshCatalogPanel(btn.dataset.type);
     } catch (error) { alert(error.message); }
   });
+}
+
+// ─── Refrescar solo el panel de un catálogo sin recargar la página ────────
+async function refreshCatalogPanel(type) {
+  try {
+    const res = await fetch('/', { credentials: 'same-origin', headers: { Accept: 'text/html' } });
+    if (!res.ok) throw new Error('No se pudo refrescar el catálogo');
+    const html = await res.text();
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const freshPanel = doc.getElementById(`catalog-${type}`);
+    const currentPanel = document.getElementById(`catalog-${type}`);
+    if (freshPanel && currentPanel) {
+      currentPanel.innerHTML = freshPanel.innerHTML;
+    }
+    // Actualizar versión de catálogos en sidebar
+    const freshVer = doc.getElementById('catalogVersion');
+    const currentVer = document.getElementById('catalogVersion');
+    if (freshVer && currentVer) currentVer.textContent = freshVer.textContent;
+    const freshBadge = doc.getElementById('pendingSuggestionsCount');
+    const currentBadge = document.getElementById('pendingSuggestionsCount');
+    if (freshBadge && currentBadge) currentBadge.textContent = freshBadge.textContent;
+  } catch (error) {
+    console.error('[AEVUM] refreshCatalogPanel', error);
+    alert('No se pudo actualizar el catálogo automáticamente.');
+  }
 }
 
 // Socket.IO — tiempo real completo + polling de respaldo
