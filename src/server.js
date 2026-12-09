@@ -1030,7 +1030,7 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
         let currentX = lineX;
         for (const part of parts) {
           doc.font(part.font).fontSize(fontSize);
-          doc.text(part.text, currentX, lineY + 1.5);
+          doc.text(part.text, currentX, lineY + 1.5, { width: RX - currentX, lineBreak: false });
           currentX += doc.widthOfString(part.text, { font: part.font, size: fontSize });
         }
 

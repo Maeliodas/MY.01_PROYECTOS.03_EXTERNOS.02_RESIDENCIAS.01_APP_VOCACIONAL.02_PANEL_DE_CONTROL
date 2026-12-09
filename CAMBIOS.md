@@ -7,7 +7,19 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.1-11 (actual)
+## 1.3.1-12 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **1**, revisión **12**.
+Corrección del bloque de dirección en el pie de página del reporte PDF oficial: el email y la URL no aparecían porque `doc.text()` sin coordenada `y` explícita avanzaba `doc.y` automáticamente desplazando los segmentos siguientes. Se corrigió pasando `y` y `lineBreak: false` a cada segmento, y `width` limitado para evitar envuelto inesperado.
+
+### Cambios de esta versión
+
+**Reporte PDF**
+- `src/server.js`: `drawFooter()` corregido — cada segmento de `doc.text()` ahora recibe `y: lineY + 1.5` y `{ width: RX - currentX, lineBreak: false }` para que el email y la URL aparezcan en la misma línea que el resto de la dirección; correo y web en negrita (Noto-Bold), resto en regular (Noto).
+
+---
+
+## 1.3.1-11 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **1**, revisión **11**.
 Corrección del bloque de dirección en el pie de página del reporte PDF oficial: se eliminó el uso de rich text array en `doc.text()` que generaba `[object Object]`; ahora se usa múltiples llamadas a `doc.text()` calculando la posición X acumulada con `doc.widthOfString()`, permitiendo que el correo y la web vayan en negrita (Noto-Bold) y el resto en regular (Noto).
@@ -386,6 +398,6 @@ Initial commit.
 
 ### Cambios pendientes sin commitear (sesión actual)
 
-- `CAMBIOS.md`: registro de versión 1.3.1-11 (corrección de bloque de dirección en pie del reporte PDF) y tabla de historial de commits con nombres reales del historial de git.
+- `CAMBIOS.md`: registro de versión 1.3.1-12 (corrección de email y URL en pie del reporte PDF) y tabla de historial de commits con nombres reales del historial de git.
 - `README.md`: conflicto de merge resuelto; contenido del panel web mantenido sin marcadores de merge.
-- `src/server.js`: `drawHeader()` título 14pt negrita color azul institucional, `doc.y = 204` para separación antes del contenido. `drawFooter()` logo ITTUX cuadrado (logoH=80), línea guinda a `logoTopY + logoH/4` (1/4 desde parte superior del logo), dirección en múltiples segmentos con `doc.widthOfString()` (correo y web en negrita Noto-Bold, resto Noto regular), fuente 7pt, paginado al borde inferior del logo (`footerY + 2`) alineado a la derecha.
+- `src/server.js`: `drawHeader()` título 14pt negrita color azul institucional, `doc.y = 204` para separación antes del contenido. `drawFooter()` logo ITTUX cuadrado (logoH=80), línea guinda a `logoTopY + logoH/4` (1/4 desde parte superior del logo), dirección en múltiples segmentos con `doc.text()` pasando `y` y `lineBreak: false` (correo y web en negrita Noto-Bold, resto Noto regular), fuente 7pt, paginado al borde inferior del logo (`footerY + 2`) alineado a la derecha.
