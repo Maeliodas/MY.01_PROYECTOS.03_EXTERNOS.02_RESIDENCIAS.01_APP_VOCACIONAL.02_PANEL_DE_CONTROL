@@ -1020,33 +1020,29 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
 
         // Dirección y contacto inmediatamente debajo de la línea (pegado, sin espacio vacío)
         // Fuente 7pt. Correo y web en negrita (Noto-Bold), resto en Noto regular.
-        // Anchos calculados UNA SOLA VEZ antes del bucle de páginas para no llamar
-        // doc.widthOfString() dentro de switchToPage() (rompía PDFKit en v12/v13).
+        // Se usa `continued: true` de PDFKit para cambiar estilos en la misma línea
+        // sin calcular anchos con widthOfString() dentro del bucle de páginas.
         const fontSize = 7;
         const fullAddress = 'Calzada Dr. Víctor Bravo Ahuja No. 561, Col. Predio el Paraíso, C.P. 68350, San Juan Bautista Tuxtepec, Oaxaca. Tel. 287 875 6191, 287 52170 y 287 875 1880 ext. 110  e-mail: ';
         const email = 'escolares@tuxtepec.tecnm.mx';
         const separator = '  |  ';
         const url = 'www.tuxtepec.tecnm.mx';
 
-        const emailX = lineX + doc.widthOfString(fullAddress, { font: 'Noto', size: fontSize });
-        const separatorX = emailX + doc.widthOfString(email, { font: 'Noto-Bold', size: fontSize });
-        const urlX = separatorX + doc.widthOfString(separator, { font: 'Noto', size: fontSize });
-
-        // Dirección completa en regular
+        // Dirección completa en regular (inicia flujo de texto con continued)
         doc.font('Noto').fontSize(fontSize);
-        doc.text(fullAddress, lineX, lineY + 1.5);
+        doc.text(fullAddress, lineX, lineY + 1.5, { continued: true });
 
-        // Email en negrita
+        // Email en negrita (continúa desde el final del texto anterior)
         doc.font('Noto-Bold').fontSize(fontSize);
-        doc.text(email, emailX, lineY + 1.5);
+        doc.text(email, { continued: true });
 
         // Separador en regular
         doc.font('Noto').fontSize(fontSize);
-        doc.text(separator, separatorX, lineY + 1.5);
+        doc.text(separator, { continued: true });
 
         // URL en negrita
         doc.font('Noto-Bold').fontSize(fontSize);
-        doc.text(url, urlX, lineY + 1.5);
+        doc.text(url, { continued: true });
 
         // Número de página al borde inferior del logo ITTUX, alineado a la derecha
         doc.fillColor(MUTED).font('Noto').fontSize(fontSize)

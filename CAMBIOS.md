@@ -7,7 +7,19 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.2 (actual)
+## 1.3.3 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **3**, revisión **0**.
+Corrección final del pie de página del reporte PDF oficial: el email y la URL ahora aparecen correctamente en la misma línea de la dirección, siguiendo el texto de la dirección. Se usa `continued: true` de PDFKit para cambiar estilos (regular → negrita → regular → negrita) en la misma línea sin calcular anchos con `widthOfString()` dentro del bucle de páginas. Logo ITTUX cuadrado (logoH=80), línea divisoria guinda a 1/4 desde la PARTE SUPERIOR del logo, dirección pegada inmediatamente debajo de la línea, correo y web en negrita (Noto-Bold), fuente 7pt, paginado al borde inferior del logo alineado a la derecha.
+
+### Cambios de esta versión
+
+**Reporte PDF**
+- `src/server.js`: `drawFooter()` corregido — se usa `continued: true` en `doc.text()` para dibujar dirección, email, separador y URL en la misma línea con cambios de estilo; email `escolares@tuxtepec.tecnm.mx` y web `www.tuxtepec.tecnm.mx` en negrita, resto en regular; fuente 7pt.
+
+---
+
+## 1.3.2 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **2**, revisión **0**.
 Corrección final del pie de página del reporte PDF oficial: el email y la URL ahora aparecen correctamente en la misma línea de la dirección. Se calculan los anchos de texto con `doc.widthOfString()` UNA SOLA VEZ antes del bucle de páginas (fuera de `switchToPage()`), y dentro del bucle solo se dibuja con `doc.text(texto, x, y)` sin opciones `width`/`lineBreak` que rompían PDFKit. Logo ITTUX cuadrado (logoH=80), línea divisoria guinda a 1/4 desde la PARTE SUPERIOR del logo, dirección pegada inmediatamente debajo de la línea, correo y web en negrita (Noto-Bold), fuente 7pt, paginado al borde inferior del logo alineado a la derecha.
@@ -429,6 +441,6 @@ Initial commit.
 
 ### Cambios pendientes sin commitear (sesión actual)
 
-- `CAMBIOS.md`: registro de versión 1.3.2 (corrección final de pie del reporte PDF) y tabla de historial de commits con nombres reales del historial de git.
+- `CAMBIOS.md`: registro de versión 1.3.3 (corrección final de pie del reporte PDF con `continued: true`) y tabla de historial de commits con nombres reales del historial de git.
 - `README.md`: conflicto de merge resuelto; contenido del panel web mantenido sin marcadores de merge.
-- `src/server.js`: `drawHeader()` título 14pt negrita color azul institucional, `doc.y = 204` para separación antes del contenido. `drawFooter()` logo ITTUX cuadrado (logoH=80), línea guinda a `logoTopY + logoH/4` (1/4 desde parte superior del logo), dirección en segmentos con `doc.text()` pasando `y` fija (correo y web en negrita Noto-Bold, resto Noto regular), fuente 7pt, paginado al borde inferior del logo (`footerY + 2`) alineado a la derecha.
+- `src/server.js`: `drawHeader()` título 14pt negrita color azul institucional, `doc.y = 204` para separación antes del contenido. `drawFooter()` logo ITTUX cuadrado (logoH=80), línea guinda a `logoTopY + logoH/4` (1/4 desde parte superior del logo), dirección con `doc.text()` y `continued: true` (correo y web en negrita Noto-Bold, resto Noto regular), fuente 7pt, paginado al borde inferior del logo (`footerY + 2`) alineado a la derecha.
