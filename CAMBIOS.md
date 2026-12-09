@@ -7,15 +7,22 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.1-13 (actual)
+## 1.3.1-14 (actual)
 
-Versión **1**, sub modificación semigrande **3**, subcambios menores **1**, revisión **13**.
-Corrección crítica del pie de página del reporte PDF oficial: `doc.widthOfString()` se llamaba dentro del bucle de `switchToPage()` lo que provocaba que el servidor colgara o lanzara excepción no controlada al generar el PDF (efecto "socket no disponible"). Se corrigió calculando todos los anchos de texto una sola vez ANTES del bucle de páginas, y usando coordenadas fijas dentro del mismo.
+Versión **1**, sub modificación semigrande **3**, subcambios menores **1**, revisión **14**.
+Corrección crítica del pie de página del reporte PDF oficial: se revirtió `drawFooter()` a la estructura estable de la versión 1.3.1-11 (que sí generaba el PDF). Se eliminaron las opciones `{ width, lineBreak }` de `doc.text()` que rompían PDFKit con `switchToPage()` y hacían que el servidor colgara (efecto "socket no disponible", PDF no se generaba). Logo ITTUX cuadrado (logoH=80), línea divisoria guinda a 1/4 desde la PARTE SUPERIOR del logo, dirección en segmentos con coordenada `y` fija (correo y web en negrita Noto-Bold, resto Noto regular), fuente 7pt, paginado al borde inferior del logo alineado a la derecha.
 
 ### Cambios de esta versión
 
 **Reporte PDF**
-- `src/server.js`: `drawFooter()` corregido — los anchos de texto (dirección completa, email, separador, URL) se calculan con `doc.widthOfString()` UNA SOLA VEZ antes del bucle de páginas; dentro del bucle solo se dibuja con `doc.text()` a coordenadas fijas; email y URL en negrita (Noto-Bold), resto en regular (Noto); fuente 7pt.
+- `src/server.js`: `drawFooter()` restaurado a estructura de un solo bucle `for` sobre páginas (como v11), sin opciones `width`/`lineBreak` en `doc.text()`; anchos calculados con `doc.widthOfString()` fuera del contexto de página problemático; email y URL en negrita, resto en regular; fuente 7pt.
+
+---
+
+## 1.3.1-13 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **1**, revisión **13**.
+Versión con error: `drawFooter()` tenía dos bucles `for` anidados y cálculos de `doc.widthOfString()` dentro del contexto de `switchToPage()`, provocando que el servidor colgara al generar el PDF (socket no disponible, PDF no se generaba).
 
 ---
 
@@ -410,6 +417,6 @@ Initial commit.
 
 ### Cambios pendientes sin commitear (sesión actual)
 
-- `CAMBIOS.md`: registro de versión 1.3.1-13 (corrección crítica de pie del reporte PDF) y tabla de historial de commits con nombres reales del historial de git.
+- `CAMBIOS.md`: registro de versión 1.3.1-14 (corrección crítica de pie del reporte PDF, revierte a estructura estable de v11) y tabla de historial de commits con nombres reales del historial de git.
 - `README.md`: conflicto de merge resuelto; contenido del panel web mantenido sin marcadores de merge.
-- `src/server.js`: `drawHeader()` título 14pt negrita color azul institucional, `doc.y = 204` para separación antes del contenido. `drawFooter()` logo ITTUX cuadrado (logoH=80), línea guinda a `logoTopY + logoH/4` (1/4 desde parte superior del logo), dirección en segmentos con `doc.text()` pasando `y` y `lineBreak: false` (correo y web en negrita Noto-Bold, resto Noto regular), anchos calculados una sola vez antes del bucle de páginas, fuente 7pt, paginado al borde inferior del logo (`footerY + 2`) alineado a la derecha.
+- `src/server.js`: `drawHeader()` título 14pt negrita color azul institucional, `doc.y = 204` para separación antes del contenido. `drawFooter()` logo ITTUX cuadrado (logoH=80), línea guinda a `logoTopY + logoH/4` (1/4 desde parte superior del logo), dirección en segmentos con `doc.text()` pasando `y` fija (correo y web en negrita Noto-Bold, resto Noto regular), fuente 7pt, paginado al borde inferior del logo (`footerY + 2`) alineado a la derecha.
