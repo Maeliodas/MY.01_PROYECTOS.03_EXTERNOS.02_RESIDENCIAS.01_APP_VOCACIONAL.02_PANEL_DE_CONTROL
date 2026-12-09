@@ -1020,17 +1020,22 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
 
         // Dirección y contacto inmediatamente debajo de la línea (pegado, sin espacio vacío)
         // Fuente 7pt. Correo y web en negrita (Noto-Bold), resto en Noto regular.
-        const lineY2 = lineY + 1.5; // segunda línea de la dirección (si se envuelve)
-        doc.fillColor(MUTED).fontSize(7);
-        doc.text([
-          { text: 'Calzada Dr. Víctor Bravo Ahuja No. 561, Col. Predio el Paraíso, C.P. 68350, San Juan Bautista Tuxtepec, Oaxaca. Tel. 287 875 6191, 287 52170 y 287 875 1880 ext. 110  e-mail: ' },
+        const fontSize = 7;
+        const parts = [
+          { text: 'Calzada Dr. Víctor Bravo Ahuja No. 561, Col. Predio el Paraíso, C.P. 68350, San Juan Bautista Tuxtepec, Oaxaca. Tel. 287 875 6191, 287 52170 y 287 875 1880 ext. 110  e-mail: ', font: 'Noto' },
           { text: 'escolares@tuxtepec.tecnm.mx', font: 'Noto-Bold' },
-          { text: '  |  ' },
+          { text: '  |  ', font: 'Noto' },
           { text: 'www.tuxtepec.tecnm.mx', font: 'Noto-Bold' }
-        ], lineX, lineY + 1.5, { width: RX - lineX, align: 'left' });
+        ];
+        let currentX = lineX;
+        for (const part of parts) {
+          doc.font(part.font).fontSize(fontSize);
+          doc.text(part.text, currentX, lineY + 1.5);
+          currentX += doc.widthOfString(part.text, { font: part.font, size: fontSize });
+        }
 
         // Número de página al borde inferior del logo ITTUX, alineado a la derecha
-        doc.fillColor(MUTED).font('Noto').fontSize(7)
+        doc.fillColor(MUTED).font('Noto').fontSize(fontSize)
           .text(`Página ${i + 1} de ${range.count}`, lineX, footerY + 2, { width: RX - lineX, align: 'right' });
 
         doc.x = marginL;
