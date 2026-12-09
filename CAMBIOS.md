@@ -7,9 +7,21 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.1-14 (actual)
+## 1.3.2 (actual)
 
-Versión **1**, sub modificación semigrande **3**, subcambios menores **1**, revisión **14**.
+Versión **1**, sub modificación semigrande **3**, subcambios menores **2**, revisión **0**.
+Corrección final del pie de página del reporte PDF oficial: el email y la URL ahora aparecen correctamente en la misma línea de la dirección. Se calculan los anchos de texto con `doc.widthOfString()` UNA SOLA VEZ antes del bucle de páginas (fuera de `switchToPage()`), y dentro del bucle solo se dibuja con `doc.text(texto, x, y)` sin opciones `width`/`lineBreak` que rompían PDFKit. Logo ITTUX cuadrado (logoH=80), línea divisoria guinda a 1/4 desde la PARTE SUPERIOR del logo, dirección pegada inmediatamente debajo de la línea, correo y web en negrita (Noto-Bold), fuente 7pt, paginado al borde inferior del logo alineado a la derecha.
+
+### Cambios de esta versión
+
+**Reporte PDF**
+- `src/server.js`: `drawFooter()` corregido — anchos de texto calculados una sola vez antes del bucle de páginas; dentro del bucle solo `doc.text()` simple sin opciones problemáticas; email `escolares@tuxtepec.tecnm.mx` y web `www.tuxtepec.tecnm.mx` en negrita, resto en regular; fuente 7pt.
+
+---
+
+## 1.3.1-14 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **1**, revisión **14`.
 Corrección crítica del pie de página del reporte PDF oficial: se revirtió `drawFooter()` a la estructura estable de la versión 1.3.1-11 (que sí generaba el PDF). Se eliminaron las opciones `{ width, lineBreak }` de `doc.text()` que rompían PDFKit con `switchToPage()` y hacían que el servidor colgara (efecto "socket no disponible", PDF no se generaba). Logo ITTUX cuadrado (logoH=80), línea divisoria guinda a 1/4 desde la PARTE SUPERIOR del logo, dirección en segmentos con coordenada `y` fija (correo y web en negrita Noto-Bold, resto Noto regular), fuente 7pt, paginado al borde inferior del logo alineado a la derecha.
 
 ### Cambios de esta versión
@@ -417,6 +429,6 @@ Initial commit.
 
 ### Cambios pendientes sin commitear (sesión actual)
 
-- `CAMBIOS.md`: registro de versión 1.3.1-14 (corrección crítica de pie del reporte PDF, revierte a estructura estable de v11) y tabla de historial de commits con nombres reales del historial de git.
+- `CAMBIOS.md`: registro de versión 1.3.2 (corrección final de pie del reporte PDF) y tabla de historial de commits con nombres reales del historial de git.
 - `README.md`: conflicto de merge resuelto; contenido del panel web mantenido sin marcadores de merge.
 - `src/server.js`: `drawHeader()` título 14pt negrita color azul institucional, `doc.y = 204` para separación antes del contenido. `drawFooter()` logo ITTUX cuadrado (logoH=80), línea guinda a `logoTopY + logoH/4` (1/4 desde parte superior del logo), dirección en segmentos con `doc.text()` pasando `y` fija (correo y web en negrita Noto-Bold, resto Noto regular), fuente 7pt, paginado al borde inferior del logo (`footerY + 2`) alineado a la derecha.
