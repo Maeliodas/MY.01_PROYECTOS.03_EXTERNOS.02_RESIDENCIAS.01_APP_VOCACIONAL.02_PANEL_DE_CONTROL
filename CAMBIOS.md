@@ -7,7 +7,19 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.1-9 (actual)
+## 1.3.1-10 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **1**, revisión **10**.
+Ajuste final del pie de página del reporte PDF oficial para coincidir exactamente con el PDF aprobado: logo ITTUX cuadrado (logoH=80, mismo ancho y alto), tamaño reducido respecto a versión previa, línea divisoria guinda a 1/4 desde la PARTE SUPERIOR del logo, dirección institucional pegada inmediatamente debajo de la línea sin espacio vacío, correo y web en negrita (Noto-Bold), paginación al borde inferior del logo ITTUX alineada a la derecha.
+
+### Cambios de esta versión
+
+**Reporte PDF**
+- `src/server.js`: `drawFooter()` reescrito con logo ITTUX cuadrado (logoH=80, logoW=logoH), línea divisoria guinda en `logoTopY + logoH/4` (1/4 desde la parte superior del logo), dirección institucional alineada a la izquierda inmediatamente debajo de la línea (sin espacio vacío), correo y web en negrita mediante rich text, fuente 7pt para todo el bloque, paginado en `footerY + 2` (borde inferior del logo) alineado a la derecha.
+
+---
+
+## 1.3.1-9 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **1**, revisión **9**.
 Ajuste final del pie de página del reporte PDF oficial para coincidir exactamente con el PDF aprobado: logo ITTUX más grande (logoH=100), línea divisoria guinda a 1/4 desde la PARTE SUPERIOR del logo ITTUX, dirección institucional pegada inmediatamente debajo de la línea sin espacio vacío, fuente de dirección en 7pt (coincide con el aprobado), paginado debajo de la dirección sin sobreposición.
@@ -362,6 +374,6 @@ Initial commit.
 
 ### Cambios pendientes sin commitear (sesión actual)
 
-- `CAMBIOS.md`: registro de versión 1.3.1-9 (ajuste final de pie del reporte PDF) y tabla de historial de commits con nombres reales del historial de git.
+- `CAMBIOS.md`: registro de versión 1.3.1-10 (ajuste final de pie del reporte PDF) y tabla de historial de commits con nombres reales del historial de git.
 - `README.md`: conflicto de merge resuelto; contenido del panel web mantenido sin marcadores de merge.
-- `src/server.js`: `drawHeader()` título 14pt negrita color azul institucional, `doc.y = 204` para separación antes del contenido. `drawFooter()` logo ITTUX más grande (logoH=100), línea guinda a `logoTopY + logoH/4` (1/4 desde parte superior del logo), dirección pegada inmediatamente debajo de la línea sin espacio vacío, fuente 7pt (coincide con el aprobado), paginado en línea propia para evitar sobreposición.
+- `src/server.js`: `drawHeader()` título 14pt negrita color azul institucional, `doc.y = 204` para separación antes del contenido. `drawFooter()` logo ITTUX cuadrado (logoH=80), línea guinda a `logoTopY + logoH/4` (1/4 desde parte superior del logo), dirección pegada inmediatamente debajo de la línea sin espacio vacío, correo y web en negrita (rich text), fuente 7pt, paginado al borde inferior del logo (`footerY + 2`) alineado a la derecha.
