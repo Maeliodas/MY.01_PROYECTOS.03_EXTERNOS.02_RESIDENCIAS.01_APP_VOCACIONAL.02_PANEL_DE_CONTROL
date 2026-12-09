@@ -1044,14 +1044,12 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
         doc.font('Noto-Bold').fontSize(fontSize);
         doc.text(url, { continued: true });
 
-        // Número de página en una sola línea, alineado a la derecha
+        // Número de página en una sola línea, alineado a la derecha (posicionado manualmente)
         doc.x = marginL;
+        const pageNumText = `Página ${i + 1} de ${range.count}`;
+        const pageNumWidth = doc.widthOfString(pageNumText, { font: 'Noto', size: fontSize });
         doc.fillColor(MUTED).font('Noto').fontSize(fontSize)
-          .text(`Página ${i + 1} de ${range.count}`, marginL, footerY + 2, {
-            width: contentW,
-            lineBreak: false,
-            align: 'right'
-          });
+          .text(pageNumText, RX - pageNumWidth, footerY + 2);
 
         doc.fillColor(INK);
       }
