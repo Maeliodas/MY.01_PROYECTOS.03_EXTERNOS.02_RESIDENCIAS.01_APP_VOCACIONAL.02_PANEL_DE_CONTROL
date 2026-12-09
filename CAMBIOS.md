@@ -7,7 +7,19 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.4 (actual)
+## 1.3.4-1 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **4**, revisión **1**.
+Corrección menor del paginado del reporte PDF oficial: se agregó `lineBreak: false` al `doc.text()` del paginado para forzar que "Página X de Y" se dibuje en una sola línea alineada a la derecha, sin dividirse en dos líneas. Se restauró `doc.x` al margen izquierdo antes de dibujar.
+
+### Cambios de esta versión
+
+**Reporte PDF**
+- `src/server.js`: `drawFooter()` corregido — paginado con `lineBreak: false` para evitar que el texto se envuelva en dos líneas; `doc.x = marginL` restaurado antes de dibujar; `width: contentW` y `align: 'right'` para alinear a la derecha.
+
+---
+
+## 1.3.4 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **4**, revisión **0**.
 Ajuste final del pie de página del reporte PDF oficial: la línea divisoria guinda se movió a la altura de la MITAD del logo ITTUX (no a 1/4 desde arriba); el bloque de dirección y contacto se ajustó tomando referencia de la línea roja; el paginado se corrigió para mostrar en una sola línea alineado a la derecha (se restauró `doc.x` al margen izquierdo y se usa todo `contentW`). Logo ITTUX cuadrado (logoH=80), dirección pegada inmediatamente debajo de la línea, correo y web en negrita (Noto-Bold), fuente 7pt.
@@ -453,6 +465,6 @@ Initial commit.
 
 ### Cambios pendientes sin commitear (sesión actual)
 
-- `CAMBIOS.md`: registro de versión 1.3.4 (ajuste final de pie del reporte PDF: línea roja a mitad del logo, paginado en una sola línea) y tabla de historial de commits con nombres reales del historial de git.
+- `CAMBIOS.md`: registro de versión 1.3.4-1 (paginado con `lineBreak: false` para forzar una sola línea) y tabla de historial de commits con nombres reales del historial de git.
 - `README.md`: conflicto de merge resuelto; contenido del panel web mantenido sin marcadores de merge.
-- `src/server.js`: `drawHeader()` título 14pt negrita color azul institucional, `doc.y = 204` para separación antes del contenido. `drawFooter()` logo ITTUX cuadrado (logoH=80), línea guinda a `logoTopY + logoH/2` (mitad del logo), dirección con `doc.text()` y `continued: true` (correo y web en negrita Noto-Bold, resto Noto regular), fuente 7pt, paginado con `doc.x = marginL` y `{ width: contentW, align: 'right' }` para forzar una sola línea al borde inferior del logo.
+- `src/server.js`: `drawHeader()` título 14pt negrita color azul institucional, `doc.y = 204` para separación antes del contenido. `drawFooter()` logo ITTUX cuadrado (logoH=80), línea guinda a `logoTopY + logoH/2` (mitad del logo), dirección con `doc.text()` y `continued: true` (correo y web en negrita Noto-Bold, resto Noto regular), fuente 7pt, paginado con `doc.x = marginL` y `{ width: contentW, lineBreak: false, align: 'right' }` para forzar una sola línea al borde inferior del logo.

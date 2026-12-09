@@ -1044,10 +1044,14 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
         doc.font('Noto-Bold').fontSize(fontSize);
         doc.text(url, { continued: true });
 
-        // Número de página al borde inferior del logo ITTUX, alineado a la derecha (una sola línea)
+        // Número de página en una sola línea, alineado a la derecha
         doc.x = marginL;
         doc.fillColor(MUTED).font('Noto').fontSize(fontSize)
-          .text(`Página ${i + 1} de ${range.count}`, marginL, footerY + 2, { width: contentW, align: 'right' });
+          .text(`Página ${i + 1} de ${range.count}`, marginL, footerY + 2, {
+            width: contentW,
+            lineBreak: false,
+            align: 'right'
+          });
 
         doc.fillColor(INK);
       }
