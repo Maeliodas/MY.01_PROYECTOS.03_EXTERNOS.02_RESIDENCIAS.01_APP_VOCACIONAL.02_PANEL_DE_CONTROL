@@ -7,7 +7,19 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.4-8 (actual)
+## 1.3.4-9 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **4**, revisión **9**.
+Corrección crítica de sintaxis en el servidor: `await pdfReady;` quedaba fuera de la función `async` del reporte PDF, causando `SyntaxError: Unexpected reserved word` al arrancar. Se envuelve en una IIFE async `(async () => { ... })()` para que el `await` esté dentro de contexto async válido. El paginado sigue usando `doc.widthOfString('Página 99 de 99')` una sola vez antes del bucle, posicionado en `RX - pageNumWidth - 10`.
+
+### Cambios de esta versión
+
+**Reporte PDF / Servidor**
+- `src/server.js`: `drawFooter()` corregido — `await pdfReady;` envuelto en IIFE async para evitar SyntaxError al arrancar el servidor; paginado con `doc.widthOfString()` una sola vez antes del bucle, coordenada X fija (`RX - pageNumWidth - 10`) para una sola línea al borde derecho.
+
+---
+
+## 1.3.4-8 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **4**, revisión **8**.
 Corrección definitiva del paginado del reporte PDF oficial: `doc.widthOfString()` se llama UNA SOLA VEZ ANTES del bucle de páginas (fuera de `switchToPage()`) con texto de muestra `'Página 99 de 99'`, y el paginado se posiciona en `RX - pageNumWidth - 10` con `doc.text()` simple sin opciones de `width` ni `align`. Esto evita que PDFKit divida el texto en dos líneas.
@@ -549,6 +561,6 @@ Initial commit.
 
 ### Cambios pendientes sin commitear (sesión actual)
 
-- `CAMBIOS.md`: registro de versión 1.3.4-8 (paginado con widthOfString una sola vez antes del bucle) y tabla de historial de commits con nombres reales del historial de git.
+- `CAMBIOS.md`: registro de versión 1.3.4-9 (IIFE async para `await pdfReady;` al arrancar el servidor) y tabla de historial de commits con nombres reales del historial de git.
 - `README.md`: conflicto de merge resuelto; contenido del panel web mantenido sin marcadores de merge.
-- `src/server.js`: `drawHeader()` título 14pt negrita color azul institucional, `doc.y = 204` para separación antes del contenido. `drawFooter()` logo ITTUX cuadrado (logoH=80), línea guinda a `logoTopY + logoH/2` (mitad del logo), dirección con `doc.text()` y `continued: true` (correo y web en negrita Noto-Bold, resto Noto regular), fuente 7pt, paginado con `doc.widthOfString('Página 99 de 99')` una sola vez antes del bucle, posicionado en `RX - pageNumWidth - 10` para forzar una sola línea al borde inferior del logo.
+- `src/server.js`: `drawHeader()` título 14pt negrita color azul institucional, `doc.y = 204` para separación antes del contenido. `drawFooter()` logo ITTUX cuadrado (logoH=80), línea guinda a `logoTopY + logoH/2` (mitad del logo), dirección con `doc.text()` y `continued: true` (correo y web en negrita Noto-Bold, resto Noto regular), fuente 7pt, paginado con `doc.widthOfString('Página 99 de 99')` una sola vez antes del bucle, posicionado en `RX - pageNumWidth - 10`; `await pdfReady;` envuelto en IIFE async para evitar SyntaxError al arrancar.
