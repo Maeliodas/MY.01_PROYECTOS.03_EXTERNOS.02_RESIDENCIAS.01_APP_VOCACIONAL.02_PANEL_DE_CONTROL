@@ -1398,12 +1398,11 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
     // Pie de página en todas las páginas (después de buffer completo)
     drawFooter();
     doc.end();
-    (async () => {
-      await pdfReady;
+    pdfReady.then(() => {
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
       res.send(Buffer.concat(pdfChunks));
-    })().catch((error) => {
+    }).catch((error) => {
       console.error(error);
       if (!res.headersSent) res.status(500).json({ error: 'No fue posible generar el PDF' });
     });
