@@ -1047,14 +1047,55 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
         doc.font('Noto-Bold').fontSize(fontSize);
         doc.text(url, { continued: true });
 
-        // Número de página en una sola línea, alineado a la derecha
-        // Usa lineX (después del logo) como inicio y width hasta el margen derecho,
-        // con align: 'right' para que el texto termine justo en RX sin envolverse.
+      // Calcular ancho del paginado UNA SOLA VEZ antes del bucle (evita problemas
+      // de widthOfString dentro de switchToPage con bufferedPageRange)
+      const fontSize = 7;
+      const pageNumSample = 'Página 99 de 99';
+      const pageNumWidth = doc.widthOfString(pageNumSample, { font: 'Noto', size: fontSize });
+      const pageNumX = RX - pageNumWidth - 10;
+
+      for (let i = 0; i < range.count; i++) {
+        doc.switchToPage(range.start + i);
+        // Logo ITTUX cuadrado a la izquierda del pie
+        const logoTopY = footerY - logoH + 2;
+        doc.image(ASSET('ITTUX.png'), marginL, logoTopY, { width: logoW, height: logoH });
+
+        // Línea divisoria roja (guinda) a la MITAD del logo ITTUX
+        const lineY = logoTopY + logoH / 2;
+        doc.strokeColor(GUINDA).lineWidth(1.2)
+          .moveTo(lineX, lineY)
+          .lineTo(RX, lineY)
+          .stroke();
+
+        // Dirección y contacto inmediatamente debajo de la línea (pegado, sin espacio vacío)
+        // Fuente 7pt. Correo y web en negrita (Noto-Bold), resto en Noto regular.
+        // Se usa `continued: true` de PDFKit para cambiar estilos en la misma línea
+        // sin calcular anchos con widthOfString() dentro del bucle de páginas.
+        const fullAddress = 'Calzada Dr. Víctor Bravo Ahuja No. 561, Col. Predio el Paraíso, C.P. 68350, San Juan Bautista Tuxtepec, Oaxaca. Tel. 287 875 6191, 287 52170 y 287 875 1880 ext. 110  e-mail: ';
+        const email = 'escolares@tuxtepec.tecnm.mx';
+        const separator = '  |  ';
+        const url = 'www.tuxtepec.tecnm.mx';
+
+        // Dirección completa en regular (inicia flujo de texto con continued)
+        doc.font('Noto').fontSize(fontSize);
+        doc.text(fullAddress, lineX, lineY + 1.5, { continued: true });
+
+        // Email en negrita (continúa desde el final del texto anterior)
+        doc.font('Noto-Bold').fontSize(fontSize);
+        doc.text(email, { continued: true });
+
+        // Separador en regular
+        doc.font('Noto').fontSize(fontSize);
+        doc.text(separator, { continued: true });
+
+        // URL en negrita
+        doc.font('Noto-Bold').fontSize(fontSize);
+        doc.text(url, { continued: true });
+
+        // Número de página en una sola línea, alineado a la derecha (posicionado manualmente)
+        doc.x = marginL;
         doc.fillColor(MUTED).font('Noto').fontSize(fontSize)
-          .text(`Página ${i + 1} de ${range.count}`, lineX, footerY + 2, {
-            width: RX - lineX,
-            align: 'right'
-          });
+          .text(`Página ${i + 1} de ${range.count}`, pageNumX, footerY + 2);
 
         doc.fillColor(INK);
       }
