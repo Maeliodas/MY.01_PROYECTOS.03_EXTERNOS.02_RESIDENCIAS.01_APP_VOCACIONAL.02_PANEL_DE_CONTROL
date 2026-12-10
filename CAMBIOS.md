@@ -7,7 +7,19 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.4-10 (actual)
+## 1.3.4-11 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **4**, revisión **11**.
+Corrección del paginado del reporte PDF oficial: `doc.font('Noto').fontSize(fontSize)` se llama **antes** de `doc.widthOfString()` para medir correctamente el ancho del texto del paginado. Sin esto, `widthOfString()` medía con el font anterior (Noto-Bold 14pt del encabezado) y calculaba una posición X incorrecta, cortando el paginado. Ahora el paginado aparece completo en una sola línea al borde derecho.
+
+### Cambios de esta versión
+
+**Reporte PDF**
+- `src/server.js`: `drawFooter()` corregido — `doc.font('Noto').fontSize(fontSize)` se llama ANTES de `doc.widthOfString()` para medir correctamente el ancho del texto del paginado; paginado posicionado en `RX - pageNumWidth - 10` para forzar una sola línea al borde derecho.
+
+---
+
+## 1.3.4-10 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **4**, revisión **10**.
 Corrección crítica de sintaxis en el servidor: `await pdfReady;` quedaba fuera de contexto `async` válido, causando `SyntaxError: Unexpected reserved word` al arrancar. Se reemplazó por `pdfReady.then().catch()` que mantiene la estructura del `try/catch` original del `app.get('/api/admin/report.pdf')` intacta. El paginado sigue usando `doc.widthOfString('Página 99 de 99')` una sola vez antes del bucle, posicionado en `RX - pageNumWidth - 10`.
@@ -573,6 +585,6 @@ Initial commit.
 
 ### Cambios pendientes sin commitear (sesión actual)
 
-- `CAMBIOS.md`: registro de versión 1.3.4-10 (pdfReady.then().catch() para evitar SyntaxError al arrancar) y tabla de historial de commits con nombres reales del historial de git.
+- `CAMBIOS.md`: registro de versión 1.3.4-11 (doc.font antes de doc.widthOfString para medir correctamente el ancho del paginado) y tabla de historial de commits con nombres reales del historial de git.
 - `README.md`: conflicto de merge resuelto; contenido del panel web mantenido sin marcadores de merge.
-- `src/server.js`: `drawHeader()` título 14pt negrita color azul institucional, `doc.y = 204` para separación antes del contenido. `drawFooter()` logo ITTUX cuadrado (logoH=80), línea guinda a `logoTopY + logoH/2` (mitad del logo), dirección con `doc.text()` y `continued: true` (correo y web en negrita Noto-Bold, resto Noto regular), fuente 7pt, paginado con `doc.widthOfString('Página 99 de 99')` una sola vez antes del bucle, posicionado en `RX - pageNumWidth - 10`; `pdfReady.then().catch()` para evitar SyntaxError al arrancar el servidor.
+- `src/server.js`: `drawHeader()` título 14pt negrita color azul institucional, `doc.y = 204` para separación antes del contenido. `drawFooter()` logo ITTUX cuadrado (logoH=80), línea guinda a `logoTopY + logoH/2` (mitad del logo), dirección con `doc.text()` y `continued: true` (correo y web en negrita Noto-Bold, resto Noto regular), fuente 7pt, paginado con `doc.font('Noto').fontSize(fontSize)` ANTES de `doc.widthOfString()` y posicionado en `RX - pageNumWidth - 10`; `pdfReady.then().catch()` para evitar SyntaxError al arrancar el servidor.

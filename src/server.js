@@ -1007,9 +1007,11 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
 
       // Calcular ancho del paginado UNA SOLA VEZ antes del bucle
       // (evita problemas de widthOfString dentro de switchToPage con bufferedPageRange)
+      // Configurar font ANTES de medir para que el ancho sea correcto
       const fontSize = 7;
+      doc.font('Noto').fontSize(fontSize);
       const pageNumSample = 'Página 99 de 99';
-      const pageNumWidth = doc.widthOfString(pageNumSample, { font: 'Noto', size: fontSize });
+      const pageNumWidth = doc.widthOfString(pageNumSample);
       const pageNumX = RX - pageNumWidth - 10;
 
       for (let i = 0; i < range.count; i++) {
@@ -1044,8 +1046,7 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
         doc.font('Noto-Bold').fontSize(fontSize);
         doc.text(url, { continued: true });
 
-        // Número de página alineado a la derecha
-        doc.x = marginL;
+        // Número de página alineado a la derecha (coordenada X fija calculada antes del bucle)
         doc.fillColor(MUTED).font('Noto').fontSize(fontSize)
           .text(`Página ${i + 1} de ${range.count}`, pageNumX, footerY + 2);
 
