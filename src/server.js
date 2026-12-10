@@ -1005,6 +1005,13 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
       const logoW = logoH; // cuadrado: mismo ancho que alto
       const lineX = marginL + logoW + 12;
 
+      // Calcular ancho del paginado UNA SOLA VEZ antes del bucle (evita problemas
+      // de widthOfString dentro de switchToPage con bufferedPageRange)
+      const fontSize = 7;
+      const pageNumSample = 'Página 9 de 99';
+      const pageNumWidth = doc.widthOfString(pageNumSample, { font: 'Noto', size: fontSize });
+      const pageNumX = RX - pageNumWidth - 10;
+
       for (let i = 0; i < range.count; i++) {
         doc.switchToPage(range.start + i);
         // Logo ITTUX cuadrado a la izquierda del pie
@@ -1022,7 +1029,6 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
         // Fuente 7pt. Correo y web en negrita (Noto-Bold), resto en Noto regular.
         // Se usa `continued: true` de PDFKit para cambiar estilos en la misma línea
         // sin calcular anchos con widthOfString() dentro del bucle de páginas.
-        const fontSize = 7;
         const fullAddress = 'Calzada Dr. Víctor Bravo Ahuja No. 561, Col. Predio el Paraíso, C.P. 68350, San Juan Bautista Tuxtepec, Oaxaca. Tel. 287 875 6191, 287 52170 y 287 875 1880 ext. 110  e-mail: ';
         const email = 'escolares@tuxtepec.tecnm.mx';
         const separator = '  |  ';
@@ -1046,12 +1052,8 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
 
         // Número de página en una sola línea, alineado a la derecha (posicionado manualmente)
         doc.x = marginL;
-        doc.font('Noto').fontSize(fontSize);
-        const pageNumText = `Página ${i + 1} de ${range.count}`;
-        const pageNumWidth = doc.widthOfString(pageNumText);
-        const pageNumX = RX - pageNumWidth - 10;
-        doc.fillColor(MUTED)
-          .text(pageNumText, pageNumX, footerY + 2);
+        doc.fillColor(MUTED).font('Noto').fontSize(fontSize)
+          .text(`Página ${i + 1} de ${range.count}`, pageNumX, footerY + 2);
 
         doc.fillColor(INK);
       }
