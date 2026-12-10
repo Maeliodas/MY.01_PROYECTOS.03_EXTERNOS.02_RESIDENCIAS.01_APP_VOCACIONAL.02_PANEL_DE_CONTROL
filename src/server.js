@@ -1047,11 +1047,14 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
         doc.font('Noto-Bold').fontSize(fontSize);
         doc.text(url, { continued: true });
 
-        // Número de página en una sola línea, alineado a la derecha (coordenada X hardcodeada)
-        // pageW = 595.28, marginR = 50, RX = 545.28. "Página 1 de 8" en Noto 7pt mide ~70pt.
-        doc.x = marginL;
+        // Número de página en una sola línea, alineado a la derecha
+        // Usa lineX (después del logo) como inicio y width hasta el margen derecho,
+        // con align: 'right' para que el texto termine justo en RX sin envolverse.
         doc.fillColor(MUTED).font('Noto').fontSize(fontSize)
-          .text(`Página ${i + 1} de ${range.count}`, RX - 80, footerY + 2);
+          .text(`Página ${i + 1} de ${range.count}`, lineX, footerY + 2, {
+            width: RX - lineX,
+            align: 'right'
+          });
 
         doc.fillColor(INK);
       }
