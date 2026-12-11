@@ -7,7 +7,21 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.4-12 (actual)
+## 1.3.4-13 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **4**, revisión **13**.
+Corrección del refresco de catálogos sin recargar la página: el Service Worker servía HTML en caché al soft-refresh (estrategia cache-first), provocando que el dato recién guardado no apareciera hasta el siguiente alta (desfase de un registro). Ahora el HTML del panel y las peticiones con `Accept: text/html` van siempre a red. En el frontend se fuerza `cache: 'no-store'` en los soft-refresh y el evento Socket.IO `catalog-updated` vuelve a pintar el panel del tipo afectado.
+
+### Cambios de esta versión
+
+**PWA / Service Worker**
+- `public/sw.js`: el listener `fetch` trata como documento (siempre red, sin caché) no solo `navigate`/`document`, sino también peticiones con `Accept: text/html` y la ruta `/`. Así el soft-refresh de catálogos ya no recibe una página vieja del Cache Storage.
+
+**Frontend (refresco en vivo)**
+- `public/admin.js`: `softRefreshKeepContext()` y `refreshCatalogPanel()` usan `cache: 'no-store'` en el `fetch` del HTML del panel.
+- `public/admin.js`: el handler Socket.IO de `catalog-updated` llama a `refreshCatalogPanel(payload.type)` además del toast y `pollLiveState()`, para actualizar la tabla del catálogo al instante (misma pestaña u otros admins).
+
+## 1.3.4-12 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **4**, revisión **12**.
 Corrección del paginado del reporte PDF oficial: se elimina `continued: true` del último segmento (URL) para que la cadena de texto se cierre correctamente y el paginado "Página X de Y" no se corte. Se usa `align: 'right'` con `width: contentW` y `lineBreak: false` para forzar una sola línea al borde derecho. Se elimina el cálculo de `pageNumX` basado en `doc.widthOfString()` que era frágil con fuentes personalizadas.

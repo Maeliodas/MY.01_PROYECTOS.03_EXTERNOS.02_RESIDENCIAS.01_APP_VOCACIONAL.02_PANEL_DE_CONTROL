@@ -74,6 +74,7 @@ async function softRefreshKeepContext() {
   try {
     const res = await fetch(window.location.pathname + window.location.search, {
       credentials: 'same-origin',
+      cache: 'no-store',
       headers: { Accept: 'text/html' },
     });
     if (!res.ok) throw new Error('No se pudo actualizar la vista');
@@ -630,7 +631,11 @@ function rebindCatalogUi() {
 // ─── Refrescar solo el panel de un catálogo sin recargar la página ────────
 async function refreshCatalogPanel(type) {
   try {
-    const res = await fetch('/', { credentials: 'same-origin', headers: { Accept: 'text/html' } });
+    const res = await fetch('/', {
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: { Accept: 'text/html' },
+    });
     if (!res.ok) throw new Error('No se pudo refrescar el catálogo');
     const html = await res.text();
     const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -779,7 +784,14 @@ async function refreshCatalogPanel(type) {
     if (typeof refreshDashboard === 'function') refreshDashboard(true);
     if (lastEvalCount != null) lastEvalCount += 1;
   });
-  socket.on('catalog-updated', () => { showLiveToast('Catálogo actualizado', ''); pollLiveState(); });
+  socket.on('catalog-updated', (payload) => {
+    showLiveToast('Catálogo actualizado', '');
+    pollLiveState();
+    const type = payload?.type;
+    if (type && typeof refreshCatalogPanel === 'function') {
+      refreshCatalogPanel(type);
+    }
+  });
   socket.on('suggestion-created', (payload) => {
     showLiveToast('Nueva sugerencia', `${payload?.kind || ''} · ${payload?.name || ''}`);
     refreshSuggestions();

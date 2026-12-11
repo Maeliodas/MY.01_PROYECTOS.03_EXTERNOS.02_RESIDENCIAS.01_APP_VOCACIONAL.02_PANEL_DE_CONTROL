@@ -32,9 +32,20 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
+
   // Datos y tiempo real: nunca desde caché.
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/socket.io/')) return;
-  if (request.mode === 'navigate' || request.destination === 'document') {
+
+  // Navegación O HTML del panel (soft-refresh): siempre red, sin caché.
+  const accept = request.headers.get('Accept') || '';
+  const isDocument =
+    request.mode === 'navigate' ||
+    request.destination === 'document' ||
+    accept.includes('text/html') ||
+    url.pathname === '/' ||
+    url.pathname === '';
+
+  if (isDocument) {
     event.respondWith(
       fetch(request).catch(
         () =>
@@ -46,6 +57,8 @@ self.addEventListener('fetch', (event) => {
     );
     return;
   }
+
+  // Resto de estáticos (CSS, JS, iconos): cache + red
   event.respondWith(
     caches.match(request).then((hit) => {
       const network = fetch(request)
