@@ -15947,7 +15947,7 @@ INSERT IGNORE INTO `questions` (`id`, `text`, `dimension`, `related_career_id`, 
 INSERT IGNORE INTO `questions` (`id`, `text`, `dimension`, `related_career_id`, `active`) VALUES ('23', '¿Te atrae la idea de liderar tu propia empresa o dirigir un equipo de trabajo?', 'E', NULL, '1');
 INSERT IGNORE INTO `questions` (`id`, `text`, `dimension`, `related_career_id`, `active`) VALUES ('24', '¿Tienes facilidad para convencer a otros sobre la viabilidad de tus ideas?', 'E', NULL, '1');
 INSERT IGNORE INTO `questions` (`id`, `text`, `dimension`, `related_career_id`, `active`) VALUES ('25', '¿Te motiva la toma de decisiones estratégicas bajo entornos de oportunidad?', 'E', NULL, '1');
-INSERT IGNORE INTO `questions` (`id`, `text`, `dimension`, `related_career_id`, `active`) VALUES ('26', '¿Te interesa el mundo de los impuestos, las auditorías y las leyes financieras?', 'C', 'cp', '1');
+INSERT IGNORE INTO `questions` (`id`, `text`, `dimension`, `related_career_id`, `active`) VALUES ('26', '¿Te interesa el mundo de los impuestos, las auditorías y las leyes financieras?', 'C', NULL, '1');
 INSERT IGNORE INTO `questions` (`id`, `text`, `dimension`, `related_career_id`, `active`) VALUES ('27', '¿Disfrutas organizar archivos, bases de datos o inventarios de forma rigurosa?', 'C', NULL, '1');
 INSERT IGNORE INTO `questions` (`id`, `text`, `dimension`, `related_career_id`, `active`) VALUES ('28', '¿Prefieres contar con reglas y procedimientos claros antes de iniciar una tarea?', 'C', NULL, '1');
 INSERT IGNORE INTO `questions` (`id`, `text`, `dimension`, `related_career_id`, `active`) VALUES ('29', '¿Te aseguras de mantener tus finanzas y reportes de trabajo en estricto orden?', 'C', NULL, '1');
