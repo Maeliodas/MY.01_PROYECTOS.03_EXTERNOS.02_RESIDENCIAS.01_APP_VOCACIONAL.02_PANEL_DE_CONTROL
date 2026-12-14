@@ -8,7 +8,6 @@
     <label>Texto de la pregunta<textarea name="text" placeholder="¿Te gustaría…?" required></textarea></label>
     <label>Dimensión RIASEC<select name="dimension" required><option value="R">R · Realista</option><option value="I">I · Investigador</option><option value="A">A · Artístico</option><option value="S">S · Social</option><option value="E">E · Emprendedor</option><option value="C">C · Convencional</option></select></label>
     <label>Carrera relacionada (opcional)<select name="related_career_id"><option value="">Sin carrera específica</option><% for(const c of catalogs.careers){ %><option value="<%= c.id %>"><%= c.name %> · <%= c.department %></option><% } %></select></label>
-    <label>Orden<input name="position" type="number" min="1" placeholder="Automático si se deja vacío"></label>
     <input type="hidden" name="active" value="1">
     <button class="primary" type="submit">Guardar pregunta</button>
   </form>
@@ -18,7 +17,7 @@
       <thead><tr><th>Pregunta</th><th>Dimensión</th><th>Carrera relacionada</th><th>Estatus</th><th></th></tr></thead>
       <tbody><% for(const r of catalogs.questions){ const rc=(catalogs.careers||[]).find(c=>c.id===r.related_career_id); %>
         <tr data-search="<%= r.text %> <%= r.dimension %> <%= rc?.name ?? '' %>">
-          <td><%= r.text %><small>Orden <%= r.position %></small></td>
+          <td><%= r.text %></td>
           <td><span class="code"><%= r.dimension %></span></td>
           <td><%= rc?.name ?? '—' %></td>
           <td><span class="status-label <%= r.active?'approved':'rejected' %>"><%= r.active?'Activa':'Inactiva' %></span></td>

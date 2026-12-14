@@ -7,7 +7,25 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.4-14 (actual)
+## 1.3.4-15 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **4**, revisión **15**.
+Eliminación del campo "orden" (position) del catálogo de preguntas RIASEC. Como en el móvil las preguntas se muestran en orden aleatorio, este campo no tiene uso funcional. Se quita de la base de datos, del servidor y de la interfaz de administración.
+
+### Cambios de esta versión
+
+**Base de datos**
+- `sql/schema.sql`: quita `position INT NOT NULL` de la tabla `questions`.
+
+**Servidor**
+- `src/server.js`: quita `position` del SELECT, INSERT y UPDATE de `questions`; cambia `ORDER BY position,id` a `ORDER BY id`.
+
+**Vista (frontend)**
+- `views/partials/catalog_questions.ejs`: quita el input de "Orden" del formulario y el pequeño texto "Orden X" de cada fila de la tabla.
+
+---
+
+## 1.3.4-14 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **4**, revisión **14**.
 Corrección del refresco de catálogos y preguntas de departamento sin recargar la página. Ahora el panel se actualiza "en vivo": al guardar una pregunta de departamento, solo se vuelve a dibujar el bloque de carreras (donde viven las preguntas), sin recargar todo el dashboard. Se agregó delegación de eventos en `document` para los formularios de preguntas de departamento, evitando que los listeners se pierdan al reemplazar el HTML. Se mapea el tipo `department-questions` al panel `careers` tanto en el cliente como en el Socket.IO.
@@ -628,6 +646,6 @@ Initial commit.
 
 ### Cambios pendientes sin commitear (sesión actual)
 
-- `CAMBIOS.md`: registro de versión 1.3.4-14 (refresco de catálogos y preguntas de departamento sin recarga de página; delegación de eventos; mapeo department-questions → careers) y tabla de historial de commits con nombres reales del historial de git.
+- `CAMBIOS.md`: registro de versión 1.3.4-15 (eliminación del campo orden/position del catálogo de preguntas RIASEC) y tabla de historial de commits con nombres reales del historial de git.
 - `README.md`: conflicto de merge resuelto; contenido del panel web mantenido sin marcadores de merge.
 - `src/server.js`: `drawHeader()` título 14pt negrita color azul institucional, `doc.y = 204` para separación antes del contenido. `drawFooter()` logo ITTUX cuadrado (logoH=80), línea guinda a `logoTopY + logoH/2` (mitad del logo), dirección con `doc.text()` y `continued: true` (correo y web en negrita Noto-Bold, resto Noto regular), fuente 7pt, paginado con `doc.font('Noto').fontSize(fontSize)` antes de `doc.widthOfString()` y posicionado en `RX - pageNumWidth - 10`; `pdfReady.then().catch()` para evitar SyntaxError al arrancar el servidor.

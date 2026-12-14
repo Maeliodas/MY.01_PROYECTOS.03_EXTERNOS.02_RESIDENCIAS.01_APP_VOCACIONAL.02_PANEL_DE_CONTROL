@@ -184,7 +184,7 @@ app.get('/api/catalogs', requireApiKey, async (_req, res) => {
       pool.query('SELECT id,state_id,name,active FROM municipalities ORDER BY state_id,name'),
       pool.query('SELECT id,name,municipality_id,type,active FROM schools ORDER BY name'),
       pool.query('SELECT id,name,kind,active FROM languages ORDER BY kind,name'),
-      pool.query('SELECT id,text,dimension,position,related_career_id,active FROM questions ORDER BY position,id'),
+      pool.query('SELECT id,text,dimension,related_career_id,active FROM questions ORDER BY id'),
       pool.query('SELECT id,name,description,holland_code,department,website_url,active FROM careers ORDER BY name'),
       pool.query('SELECT department,question_text,updated_at FROM department_open_questions ORDER BY department'),
       pool.query('SELECT career_id,dimension,weight FROM career_riasec_weights ORDER BY career_id,dimension'),
@@ -593,10 +593,8 @@ app.post('/api/admin/catalog/:type', requireAdmin, async (req, res) => {
         if (!text) throw new Error('El texto de la pregunta es obligatorio.');
         if (!['R','I','A','S','E','C'].includes(dimension)) throw new Error('Dimensión RIASEC inválida.');
         const related = await validateRelatedCareer(connection, req.body.related_career_id || null);
-        const [[maxRow]] = await connection.query('SELECT COALESCE(MAX(id),0) max_id, COALESCE(MAX(position),0) max_position FROM questions');
         const id = Number(maxRow.max_id) + 1;
-        const position = Number(req.body.position) || Number(maxRow.max_position) + 1;
-        await connection.execute('INSERT INTO questions(id,text,dimension,position,related_career_id,active) VALUES(?,?,?,?,?,?)', [id,text,dimension,position,related,Number(req.body.active ?? 1)]);
+        await connection.execute('INSERT INTO questions(id,text,dimension,related_career_id,active) VALUES(?,?,?,?,?)', [id,text,dimension,related,Number(req.body.active ?? 1)]);
         await bumpCatalogVersion(connection);
         notifyAdmins('catalog-updated', { type: 'questions', action: 'create', id });
         return res.status(201).json({ok:true,id});
@@ -660,7 +658,7 @@ app.put('/api/admin/catalog/:type/:id', requireAdmin, async (req, res) => {
         if (!text) throw new Error('El texto de la pregunta es obligatorio.');
         if (!['R','I','A','S','E','C'].includes(dimension)) throw new Error('Dimensión RIASEC inválida.');
         const related = await validateRelatedCareer(connection, req.body.related_career_id || null);
-        await connection.execute('UPDATE questions SET text=?,dimension=?,position=?,related_career_id=?,active=? WHERE id=?', [text,dimension,Number(req.body.position)||1,related,Number(req.body.active ?? 1),id]);
+        await connection.execute('UPDATE questions SET text=?,dimension=?,related_career_id=?,active=? WHERE id=?', [text,dimension,related,Number(req.body.active ?? 1),id]);
         await bumpCatalogVersion(connection);
         notifyAdmins('catalog-updated', { type: 'questions', action: 'update', id });
         return res.json({ok:true});
