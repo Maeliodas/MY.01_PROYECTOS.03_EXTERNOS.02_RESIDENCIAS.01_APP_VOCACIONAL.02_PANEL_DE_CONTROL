@@ -448,7 +448,7 @@ async function catalogAdminData() {
     pool.query('SELECT * FROM languages ORDER BY active DESC,kind,name'),
     pool.query('SELECT * FROM careers ORDER BY active DESC,name'),
     pool.query('SELECT * FROM department_open_questions ORDER BY department'),
-    pool.query('SELECT * FROM questions ORDER BY active DESC,position,id'),
+    pool.query('SELECT * FROM questions ORDER BY active DESC,id'),
     pool.query("SELECT cs.*,m.name municipality_name,st.name state_name FROM catalog_suggestions cs LEFT JOIN municipalities m ON m.id=cs.municipality_id LEFT JOIN states st ON st.id=m.state_id ORDER BY FIELD(cs.status,'pending','approved','rejected'),cs.created_at DESC LIMIT 200"),
     pool.query('SELECT career_id,dimension,weight FROM career_riasec_weights'),
     pool.query('SELECT career_id,question_id FROM career_questions ORDER BY question_id'),

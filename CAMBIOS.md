@@ -7,7 +7,19 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.4-16 (actual)
+## 1.3.4-17 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **4**, revisión **17**.
+Limpieza de las 30 sentencias INSERT en `sql/schema.sql` para eliminar el campo `position` de cada inserción de preguntas, completando la eliminación del campo "orden" del esquema de base de datos.
+
+### Cambios de esta versión
+
+**Base de datos**
+- `sql/schema.sql`: se eliminó el campo `position` de las 30 filas INSERT en la tabla `questions`.
+
+---
+
+## 1.3.4-16 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **4**, revisión **16**.
 Corrección del error `ReferenceError: maxRow is not defined` al crear preguntas en el reporte PDF. Se agrega la consulta `SELECT COALESCE(MAX(id),0) max_id FROM questions` que faltaba al generar el ID automático de una nueva pregunta, después de eliminar el campo `position` (orden) del esquema.
