@@ -295,34 +295,34 @@ function bindSuggestionButtons(root = document) {
 bindSuggestionButtons(document);
 
 
-// Pregunta complementaria única por departamento.
-document.querySelectorAll('.department-question-form').forEach(form => {
-  form.addEventListener('submit', async event => {
-    event.preventDefault();
-    const department = form.dataset.department;
-    const questionText = form.querySelector('[name="question_text"]')?.value.trim() ?? '';
-    if (!department || !questionText) return;
-    const button = form.querySelector('button[type="submit"]');
-    const previous = button?.textContent;
+// Pregunta complementaria única por departamento (delegación en documento).
+document.addEventListener('submit', async event => {
+  const form = event.target.closest('.department-question-form');
+  if (!form) return;
+  event.preventDefault();
+  const department = form.dataset.department;
+  const questionText = form.querySelector('[name="question_text"]')?.value.trim() ?? '';
+  if (!department || !questionText) return;
+  const button = form.querySelector('button[type="submit"]');
+  const previous = button?.textContent;
+  if (button) {
+    button.disabled = true;
+    button.textContent = 'Guardando…';
+  }
+  try {
+    await api(`/api/admin/department-questions/${encodeURIComponent(department)}`, {
+      method: 'PUT',
+      body: JSON.stringify({question_text: questionText}),
+    });
+    if (button) button.textContent = 'Guardado ✓';
+    await refreshCatalogPanel('careers');
+  } catch (error) {
+    alert(error.message);
     if (button) {
-      button.disabled = true;
-      button.textContent = 'Guardando…';
+      button.disabled = false;
+      button.textContent = previous || 'Guardar pregunta';
     }
-    try {
-      await api(`/api/admin/department-questions/${encodeURIComponent(department)}`, {
-        method: 'PUT',
-        body: JSON.stringify({question_text: questionText}),
-      });
-      if (button) button.textContent = 'Guardado ✓';
-      await softRefreshKeepContext();
-    } catch (error) {
-      alert(error.message);
-      if (button) {
-        button.disabled = false;
-        button.textContent = previous || 'Guardar pregunta';
-      }
-    }
-  });
+  }
 });
 
 // Gráficas del tablero.
@@ -628,8 +628,15 @@ function rebindCatalogUi() {
   });
 }
 
+// Mapea tipos de catálogo al panel correspondiente en el dashboard.
+function catalogPanelType(type) {
+  if (type === 'department-questions') return 'careers';
+  return type;
+}
+
 // ─── Refrescar solo el panel de un catálogo sin recargar la página ────────
 async function refreshCatalogPanel(type) {
+  const panelType = catalogPanelType(type);
   try {
     const res = await fetch('/', {
       credentials: 'same-origin',
@@ -639,8 +646,8 @@ async function refreshCatalogPanel(type) {
     if (!res.ok) throw new Error('No se pudo refrescar el catálogo');
     const html = await res.text();
     const doc = new DOMParser().parseFromString(html, 'text/html');
-    const freshPanel = doc.getElementById(`catalog-${type}`);
-    const currentPanel = document.getElementById(`catalog-${type}`);
+    const freshPanel = doc.getElementById(`catalog-${panelType}`);
+    const currentPanel = document.getElementById(`catalog-${panelType}`);
     if (freshPanel && currentPanel) {
       currentPanel.innerHTML = freshPanel.innerHTML;
     }
@@ -789,7 +796,7 @@ async function refreshCatalogPanel(type) {
     pollLiveState();
     const type = payload?.type;
     if (type && typeof refreshCatalogPanel === 'function') {
-      refreshCatalogPanel(type);
+      refreshCatalogPanel(catalogPanelType(type));
     }
   });
   socket.on('suggestion-created', (payload) => {

@@ -7,7 +7,24 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.4-13 (actual)
+## 1.3.4-14 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **4**, revisión **14**.
+Corrección del refresco de catálogos y preguntas de departamento sin recargar la página. Ahora el panel se actualiza "en vivo": al guardar una pregunta de departamento, solo se vuelve a dibujar el bloque de carreras (donde viven las preguntas), sin recargar todo el dashboard. Se agregó delegación de eventos en `document` para los formularios de preguntas de departamento, evitando que los listeners se pierdan al reemplazar el HTML. Se mapea el tipo `department-questions` al panel `careers` tanto en el cliente como en el Socket.IO.
+
+### Cambios de esta versión
+
+**Reporte PDF / Panel**
+- `src/server.js`: `await pdfReady;` envuelto en IIFE async para evitar SyntaxError al arrancar el servidor; paginado con `doc.widthOfString()` una sola vez antes del bucle, coordenada X fija (`RX - pageNumWidth - 10`) para una sola línea al borde derecho.
+
+**Frontend (refresco en vivo)**
+- `public/admin.js`: función `catalogPanelType(type)` mapea `department-questions` → `careers`; `refreshCatalogPanel(type)` usa el mapeo; el Socket.IO `catalog-updated` también aplica el mapeo.
+- `public/admin.js`: formulario de preguntas de departamento usa delegación de eventos en `document` (no `querySelectorAll().forEach()`), sobrevive al reemplazo de `innerHTML` y refresca solo el panel de carreras tras guardar.
+- `public/admin.js`: eliminado `softRefreshKeepContext()` del flujo de catálogos; ya no hay "flash" de volver al dashboard al guardar un catálogo o una pregunta de departamento.
+
+---
+
+## 1.3.4-13 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **4**, revisión **13**.
 Corrección del refresco de catálogos sin recargar la página: el Service Worker servía HTML en caché al soft-refresh (estrategia cache-first), provocando que el dato recién guardado no apareciera hasta el siguiente alta (desfase de un registro). Ahora el HTML del panel y las peticiones con `Accept: text/html` van siempre a red. En el frontend se fuerza `cache: 'no-store'` en los soft-refresh y el evento Socket.IO `catalog-updated` vuelve a pintar el panel del tipo afectado.
@@ -611,6 +628,6 @@ Initial commit.
 
 ### Cambios pendientes sin commitear (sesión actual)
 
-- `CAMBIOS.md`: registro de versión 1.3.4-12 (paginado con `continued: true` cerrado en URL y `align: 'right'` + `lineBreak: false`) y tabla de historial de commits con nombres reales del historial de git.
+- `CAMBIOS.md`: registro de versión 1.3.4-14 (refresco de catálogos y preguntas de departamento sin recarga de página; delegación de eventos; mapeo department-questions → careers) y tabla de historial de commits con nombres reales del historial de git.
 - `README.md`: conflicto de merge resuelto; contenido del panel web mantenido sin marcadores de merge.
-- `src/server.js`: `drawHeader()` título 14pt negrita color azul institucional, `doc.y = 204` para separación antes del contenido. `drawFooter()` logo ITTUX cuadrado (logoH=80), línea guinda a `logoTopY + logoH/2` (mitad del logo), dirección con `doc.text()` y `continued: true` en los primeros segmentos, último segmento (URL) SIN `continued: true` para cerrar la cadena, paginado con `align: 'right'`, `width: contentW`, `lineBreak: false` para forzar una sola línea al borde derecho; fuente 7pt.
+- `src/server.js`: `drawHeader()` título 14pt negrita color azul institucional, `doc.y = 204` para separación antes del contenido. `drawFooter()` logo ITTUX cuadrado (logoH=80), línea guinda a `logoTopY + logoH/2` (mitad del logo), dirección con `doc.text()` y `continued: true` (correo y web en negrita Noto-Bold, resto Noto regular), fuente 7pt, paginado con `doc.font('Noto').fontSize(fontSize)` antes de `doc.widthOfString()` y posicionado en `RX - pageNumWidth - 10`; `pdfReady.then().catch()` para evitar SyntaxError al arrancar el servidor.
