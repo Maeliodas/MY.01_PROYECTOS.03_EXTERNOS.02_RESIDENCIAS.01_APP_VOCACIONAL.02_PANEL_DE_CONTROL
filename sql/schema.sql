@@ -15927,7 +15927,7 @@ INSERT IGNORE INTO `questions` (`id`, `text`, `dimension`, `related_career_id`, 
 INSERT IGNORE INTO `questions` (`id`, `text`, `dimension`, `related_career_id`, `active`) VALUES ('3', '¿Te gustaría aprender a interpretar planos de construcción y estructuras arquitectónicas?', 'R', NULL, '1');
 INSERT IGNORE INTO `questions` (`id`, `text`, `dimension`, `related_career_id`, `active`) VALUES ('4', '¿Disfrutas operar maquinaria o herramientas con alta precisión?', 'R', NULL, '1');
 INSERT IGNORE INTO `questions` (`id`, `text`, `dimension`, `related_career_id`, `active`) VALUES ('5', '¿Te interesa conocer el funcionamiento interno de motores y circuitos?', 'R', NULL, '1');
-INSERT IGNORE INTO `questions` (`id`, `text`, `dimension`, `related_career_id`, `active`) VALUES ('6', '¿Te apasiona encontrar la solución a problemas lógicos o algoritmos complejos?', 'I', 'isc', '1');
+INSERT IGNORE INTO `questions` (`id`, `text`, `dimension`, `related_career_id`, `active`) VALUES ('6', '¿Te apasiona encontrar la solución a problemas lógicos o algoritmos complejos?', 'I', NULL, '1');
 INSERT IGNORE INTO `questions` (`id`, `text`, `dimension`, `related_career_id`, `active`) VALUES ('7', '¿Te gusta investigar el porqué de los fenómenos naturales o científicos?', 'I', NULL, '1');
 INSERT IGNORE INTO `questions` (`id`, `text`, `dimension`, `related_career_id`, `active`) VALUES ('8', '¿Disfrutas analizar datos y realizar experimentos en laboratorios?', 'I', NULL, '1');
 INSERT IGNORE INTO `questions` (`id`, `text`, `dimension`, `related_career_id`, `active`) VALUES ('9', '¿Te consideras curioso por comprender sistemas bioquímicos o biológicos?', 'I', NULL, '1');
