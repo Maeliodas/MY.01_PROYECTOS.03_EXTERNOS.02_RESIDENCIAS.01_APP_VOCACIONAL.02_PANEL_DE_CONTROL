@@ -593,6 +593,7 @@ app.post('/api/admin/catalog/:type', requireAdmin, async (req, res) => {
         if (!text) throw new Error('El texto de la pregunta es obligatorio.');
         if (!['R','I','A','S','E','C'].includes(dimension)) throw new Error('Dimensión RIASEC inválida.');
         const related = await validateRelatedCareer(connection, req.body.related_career_id || null);
+        const [[maxRow]] = await connection.query('SELECT COALESCE(MAX(id),0) max_id FROM questions');
         const id = Number(maxRow.max_id) + 1;
         await connection.execute('INSERT INTO questions(id,text,dimension,related_career_id,active) VALUES(?,?,?,?,?)', [id,text,dimension,related,Number(req.body.active ?? 1)]);
         await bumpCatalogVersion(connection);

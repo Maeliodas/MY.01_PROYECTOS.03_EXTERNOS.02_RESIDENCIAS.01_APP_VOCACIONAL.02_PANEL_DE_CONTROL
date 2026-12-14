@@ -7,7 +7,19 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.4-15 (actual)
+## 1.3.4-16 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **4**, revisión **16**.
+Corrección del error `ReferenceError: maxRow is not defined` al crear preguntas en el reporte PDF. Se agrega la consulta `SELECT COALESCE(MAX(id),0) max_id FROM questions` que faltaba al generar el ID automático de una nueva pregunta, después de eliminar el campo `position` (orden) del esquema.
+
+### Cambios de esta versión
+
+**Servidor**
+- `src/server.js`: se restaura `const [[maxRow]] = await connection.query('SELECT COALESCE(MAX(id),0) max_id FROM questions')` para generar el ID de nueva pregunta sin usar el campo `position` eliminado.
+
+---
+
+## 1.3.4-15 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **4**, revisión **15**.
 Eliminación del campo "orden" (position) del catálogo de preguntas RIASEC. Como en el móvil las preguntas se muestran en orden aleatorio, este campo no tiene uso funcional. Se quita de la base de datos, del servidor y de la interfaz de administración.
@@ -646,6 +658,6 @@ Initial commit.
 
 ### Cambios pendientes sin commitear (sesión actual)
 
-- `CAMBIOS.md`: registro de versión 1.3.4-15 (eliminación del campo orden/position del catálogo de preguntas RIASEC) y tabla de historial de commits con nombres reales del historial de git.
+- `CAMBIOS.md`: registro de versión 1.3.4-16 (corrección del error maxRow is not defined al crear preguntas, tras eliminación del campo position) y tabla de historial de commits con nombres reales del historial de git.
 - `README.md`: conflicto de merge resuelto; contenido del panel web mantenido sin marcadores de merge.
-- `src/server.js`: `drawHeader()` título 14pt negrita color azul institucional, `doc.y = 204` para separación antes del contenido. `drawFooter()` logo ITTUX cuadrado (logoH=80), línea guinda a `logoTopY + logoH/2` (mitad del logo), dirección con `doc.text()` y `continued: true` (correo y web en negrita Noto-Bold, resto Noto regular), fuente 7pt, paginado con `doc.font('Noto').fontSize(fontSize)` antes de `doc.widthOfString()` y posicionado en `RX - pageNumWidth - 10`; `pdfReady.then().catch()` para evitar SyntaxError al arrancar el servidor.
+- `src/server.js`: `drawHeader()` título 14pt negrita color azul institucional, `doc.y = 204` para separación antes del contenido. `drawFooter()` logo ITTUX cuadrado (logoH=80), línea guinda a `logoTopY + logoH/2` (mitad del logo), dirección con `doc.text()` y `continued: true` (correo y web en negrita Noto-Bold, resto Noto regular), fuente 7pt, paginado con `doc.font('Noto').fontSize(fontSize)` antes de `doc.widthOfString()` y posicionado en `RX - pageNumWidth - 10`; `pdfReady.then().catch()` para evitar SyntaxError al arrancar el servidor. Se agrega `const [[maxRow]] = await connection.query('SELECT COALESCE(MAX(id),0) max_id FROM questions')` para generar el ID de nueva pregunta sin usar el campo `position` eliminado.
