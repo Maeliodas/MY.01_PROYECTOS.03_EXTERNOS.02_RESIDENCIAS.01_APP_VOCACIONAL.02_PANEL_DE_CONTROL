@@ -984,8 +984,11 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
     );
 
     newSection('2. Indicadores generales');
+    const qualityNote = data.totals
+      ? ` En el conjunto filtrado se registraron ${data.totals.distinct_profiles ?? '—'} perfiles locales distintos y ${data.totals.flat_count ?? '—'} evaluaciones con puntajes iguales en las seis dimensiones (perfil plano, sin interacción con los sliders).`
+      : '';
     formalParagraph(
-      'A continuación se resumen los indicadores principales derivados del conjunto de evaluaciones que cumplen los filtros indicados. La afinidad media expresa el promedio del porcentaje de coincidencia entre el perfil RIASEC del estudiante y la carrera recomendada en primer lugar.',
+      'A continuación se resumen los indicadores principales derivados del conjunto de evaluaciones que cumplen los filtros indicados. La afinidad media expresa el promedio del porcentaje de coincidencia entre el perfil RIASEC del estudiante y la carrera recomendada en primer lugar.' + qualityNote,
     );
     kpiRow(data.totals ?? {});
 

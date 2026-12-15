@@ -7,7 +7,26 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.6-5 (actual)
+## 1.3.6-6 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **6**.
+Filtros analíticos de calidad solo en el panel (sin tocar la app móvil ni el esquema): casillas opcionales «Solo primer test por perfil local» y «Excluir perfiles planos» en Resultados, conteo de perfiles locales distintos y de planos bajo el KPI de evaluaciones, y nota de calidad en la sección 2 del PDF. Los datos crudos se conservan; el filtrado solo afecta a los conteos mostrados.
+
+### Cambios de esta versión
+
+**Servidor**
+- `src/services/dashboardData.js`: `first_only` conserva solo la primera evaluación de cada `local_profile_id` (los envíos sin ese identificador se conservan) y `exclude_flat` excluye las evaluaciones con los seis puntajes iguales; el total ahora incluye `distinct_profiles` y `flat_count`.
+
+**Reporte PDF**
+- `src/server.js`: la sección 2 agrega una nota con los perfiles locales distintos y los planos del conjunto filtrado.
+
+**Frontend**
+- `views/dashboard.ejs`: casillas «Solo primer test por perfil local» y «Excluir perfiles planos» en los filtros de Resultados; la nota del KPI muestra perfiles locales y planos.
+- `public/admin.js`: `updateKpis()` actualiza esa nota; «Limpiar filtros» también desmarca las casillas.
+
+---
+
+## 1.3.6-5 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **5**.
 Corrección del registro huérfano al aprobar sugerencias de escuela duplicadas: si la escuela ya existe en el municipio, se reutiliza su ID en vez del ID recién generado (que el `INSERT` nunca creaba por la llave única municipio+nombre). La ingesta de evaluaciones también reutiliza la escuela existente cuando llega como pendiente, sin crear otra sugerencia. Se reparó el estudiante afectado (`escuela_prueba_004` → `escuela_prueba_003`).

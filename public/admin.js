@@ -465,6 +465,12 @@ function updateKpis(totals) {
   const t = totals || {};
   const el = (id) => document.getElementById(id);
   if (el('kpiEvaluations')) el('kpiEvaluations').textContent = t.total_evaluations ?? 0;
+  if (el('kpiEvaluationsNote')) {
+    const parts = ['según filtros actuales'];
+    if (t.distinct_profiles != null) parts.push(`${t.distinct_profiles} perfiles locales`);
+    if (t.flat_count != null) parts.push(`${t.flat_count} planos`);
+    el('kpiEvaluationsNote').textContent = parts.join(' · ');
+  }
   if (el('kpiSchools')) el('kpiSchools').textContent = t.schools ?? 0;
   if (el('kpiProfiles')) el('kpiProfiles').textContent = t.profiles ?? 0;
   if (el('kpiAffinity')) {
@@ -532,7 +538,10 @@ filterForm?.addEventListener('submit', (e) => {
 
 document.getElementById('clearFilters')?.addEventListener('click', (e) => {
   e.preventDefault();
-  filterForm?.querySelectorAll('select, input[type="date"]').forEach(el => { el.value = ''; });
+  filterForm?.querySelectorAll('select, input[type="date"], input[type="checkbox"]').forEach(el => {
+    if (el.type === 'checkbox') el.checked = false;
+    else el.value = '';
+  });
   updateDashboardDependencies();
   refreshDashboard(false);
 });

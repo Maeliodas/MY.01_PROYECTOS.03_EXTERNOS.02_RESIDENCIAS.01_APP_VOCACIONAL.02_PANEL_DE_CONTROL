@@ -9,6 +9,13 @@ export function buildEvaluationFilter(query) {
   push('s.school_id = ?', query.school);
   push('e.holland_code = ?', query.profile);
   push('e.top_career_id = ?', query.career);
+  // Calidad analítica (opcional, sin borrar datos): primer test por perfil local y fuera perfiles planos.
+  if (query.first_only) {
+    clauses.push("(s.local_profile_id IS NULL OR e.id IN (SELECT MIN(e2.id) FROM evaluations e2 JOIN students s2 ON s2.id = e2.student_id WHERE s2.local_profile_id IS NOT NULL GROUP BY s2.local_profile_id))");
+  }
+  if (query.exclude_flat) {
+    clauses.push('NOT (e.score_r = e.score_i AND e.score_r = e.score_a AND e.score_r = e.score_s AND e.score_r = e.score_e AND e.score_r = e.score_c)');
+  }
   if (query.from) { clauses.push('DATE(e.completed_at) >= ?'); params.push(query.from); }
   if (query.to) { clauses.push('DATE(e.completed_at) <= ?'); params.push(query.to); }
   return { where: clauses.length ? `WHERE ${clauses.join(' AND ')}` : '', params };
@@ -27,7 +34,9 @@ export async function dashboardData(query = {}) {
   const [[totals]] = await pool.query(
     `SELECT COUNT(*) total_evaluations, COUNT(DISTINCT COALESCE(sc.name,cs.name)) schools,
             ROUND(AVG(e.top_career_affinity),1) average_affinity,
-            COUNT(DISTINCT e.holland_code) profiles ${base} ${where}`,
+            COUNT(DISTINCT e.holland_code) profiles,
+            COUNT(DISTINCT s.local_profile_id) distinct_profiles,
+            SUM(CASE WHEN e.score_r = e.score_i AND e.score_r = e.score_a AND e.score_r = e.score_s AND e.score_r = e.score_e AND e.score_r = e.score_c THEN 1 ELSE 0 END) flat_count ${base} ${where}`,
     params,
   );
   const [careers] = await pool.query(`SELECT e.top_career_name label, COUNT(*) value ${base} ${where} GROUP BY e.top_career_name ORDER BY value DESC LIMIT 10`, params);
