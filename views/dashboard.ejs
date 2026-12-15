@@ -63,8 +63,8 @@
             <label>Carrera
               <select name="career"><option value="">Todas</option><% for (const row of catalogs.careers ?? []) { if(row.active) { %><option value="<%= row.id %>" <%= filters.career===row.id?'selected':'' %>><%= row.name %></option><% } } %></select>
             </label>
-            <label><input type="checkbox" name="first_only" value="1" style="width:auto" <%= filters.first_only ? 'checked' : '' %>> Solo primer test por perfil local</label>
-            <label><input type="checkbox" name="exclude_flat" value="1" style="width:auto" <%= filters.exclude_flat ? 'checked' : '' %>> Excluir perfiles planos</label>
+            <label class="check-filter"><input type="checkbox" name="first_only" value="1" <%= filters.first_only ? 'checked' : '' %>><span>Solo primer test por perfil local</span></label>
+            <label class="check-filter"><input type="checkbox" name="exclude_flat" value="1" <%= filters.exclude_flat ? 'checked' : '' %>><span>Excluir perfiles planos</span></label>
             <label>Desde<input type="date" name="from" value="<%= filters.from ?? '' %>"></label>
             <label>Hasta<input type="date" name="to" value="<%= filters.to ?? '' %>"></label>
             <button class="primary" type="submit">Aplicar filtros</button>

@@ -105,3 +105,9 @@
 .filter-tools label{font-size:11px;font-weight:650;color:#6B8CAE;display:flex;flex-direction:column;gap:6px}
 .filter-tools select,.filter-tools input{width:100%;max-width:none;font:inherit;font-size:13px;color:var(--ink);background:#fff;border:1px solid #C9D3E0;border-radius:8px;padding:10px 11px;outline:none}
 .filter-tools select:focus,.filter-tools input:focus{border-color:#6d927c;box-shadow:0 0 0 3px rgba(91,127,175,.09)}
+
+/* Filtros de Resultados: casillas en fila, misma caja que select/fecha (el label global es columna) */
+.check-filter{flex-direction:row;align-items:center;gap:8px;min-height:42px;padding:10px 11px;background:#fff;border:1px solid var(--line);border-radius:8px;color:var(--ink);font-size:12px;line-height:1.3;cursor:pointer}
+.check-filter:hover{border-color:#6d927c}
+.check-filter:focus-within{border-color:#6d927c;box-shadow:0 0 0 3px rgba(91,127,175,.09)}
+.check-filter input[type="checkbox"]{width:16px;height:16px;flex:none;padding:0;margin:0;accent-color:var(--blue);cursor:pointer}

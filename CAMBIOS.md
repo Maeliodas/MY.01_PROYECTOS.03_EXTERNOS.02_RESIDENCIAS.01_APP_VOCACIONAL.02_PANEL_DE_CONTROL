@@ -7,7 +7,20 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.6-6 (actual)
+## 1.3.6-7 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **7**.
+Diseño coherente de las casillas de calidad en Resultados: antes el cuadro quedaba en un renglón y el texto en otro, porque el `label` global es columna y el `input` heredaba el estilo de campo. Ahora van en fila dentro de una caja con la misma altura, fondo y borde que los `select` y las fechas.
+
+### Cambios de esta versión
+
+**Frontend**
+- `views/dashboard.ejs`: las casillas «Solo primer test por perfil local» y «Excluir perfiles planos» usan la clase `check-filter`, con el texto dentro de un `<span>` y sin estilo en línea.
+- `public/styles.css`: nueva regla `.check-filter` (fila, centrada, caja blanca con borde) y reposición del cuadro a 16 px con `accent-color` institucional.
+
+---
+
+## 1.3.6-6 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **6**.
 Filtros analíticos de calidad solo en el panel (sin tocar la app móvil ni el esquema): casillas opcionales «Solo primer test por perfil local» y «Excluir perfiles planos» en Resultados, conteo de perfiles locales distintos y de planos bajo el KPI de evaluaciones, y nota de calidad en la sección 2 del PDF. Los datos crudos se conservan; el filtrado solo afecta a los conteos mostrados.
