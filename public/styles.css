@@ -133,6 +133,8 @@ select option:checked{background:var(--blue);color:#fff}
 }
 
 /* Selector de fecha propio (Resultados): el calendario nativo lo dibuja el navegador, cuadrado y sin CSS posible */
+/* El popup debe tapar las tarjetas siguientes: sus animaciones crean contextos propios y sin esto se pintan encima */
+#filterForm{position:relative;z-index:70}
 .date-picker{position:relative;display:block}
 .date-button{width:100%;height:42px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 11px;background:#fff;border:1px solid var(--line);border-radius:8px;color:var(--ink);font:inherit;font-size:13px;text-align:left;cursor:pointer}
 .date-button:hover{border-color:var(--muted)}

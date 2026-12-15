@@ -7,7 +7,19 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.6-10 (actual)
+## 1.3.6-11 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **11**.
+Corrección del calendario de Desde/Hasta en la página real: las tarjetas de KPIs y gráficas se pintaban sobre el popup (sus animaciones `card-in` crean contextos de apilamiento propios y van después del formulario en el DOM, así que el `z-index:60` del popup no bastaba). El formulario de filtros ahora tiene `position:relative` y `z-index:70`, por debajo del modal de confirmación (10000), y el popup tapa correctamente las secciones siguientes.
+
+### Cambios de esta versión
+
+**Frontend**
+- `public/styles.css`: `#filterForm{position:relative;z-index:70}` para que el calendario abierto quede por encima de KPIs y gráficas.
+
+---
+
+## 1.3.6-10 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **10**.
 Calendario propio para los filtros Desde/Hasta de Resultados: el calendario abierto de `<input type="date">` lo dibuja el navegador (cuadrado, estilo del sistema) y ningún CSS puede redondearlo, a diferencia del popup de `select`. Ahora despliega una tarjeta redondeada con el diseño del panel (semana desde lunes, hoy en fondo suave, seleccionado en azul institucional, días fuera del mes atenuados, Borrar/Hoy y navegación por meses), con manejo de teclado (Esc) y cierre al clicar fuera. El botón muestra la fecha en formato local (`15 dic 2026`) y el valor sigue viajando en un `input[type=date]` oculto con formato ISO, así que `FormData`, los filtros AJAX y el enlace del PDF no cambian. «Hoy» selecciona la fecha actual; «Limpiar filtros» también restablece el texto del botón.
