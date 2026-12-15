@@ -7,7 +7,19 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.6-7 (actual)
+## 1.3.6-8 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **8**.
+Diseño propio para los desplegables (`select`): se retira la flecha nativa, cuadrada y ajena al resto de la interfaz (`appearance:none`), y en su lugar se dibuja un chevró SVG en azul institucional con espacio reservado a la derecha para que no tape el texto. Aplica a todos los desplegables del panel (filtros de Resultados, filtros y formularios de catálogos) con una sola regla. La lista abierta sigue siendo la del sistema operativo; lo que el navegador deja personalizar es la flecha, el campo cerrado y el fondo/texto de las opciones.
+
+### Cambios de esta versión
+
+**Frontend**
+- `public/styles.css`: nueva regla global para `select` (incluidas las variantes de `.filter-panel` y `.filter-tools`, que definen su propia caja): flecha SVG propia, `padding-right` de 34 px, hover con borde `--muted`, estado deshabilitado atenuado y opción marcada en azul institucional.
+
+---
+
+## 1.3.6-7 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **7**.
 Diseño coherente de las casillas de calidad en Resultados: antes el cuadro quedaba en un renglón y el texto en otro, porque el `label` global es columna y el `input` heredaba el estilo de campo. Ahora van en fila dentro de una caja con la misma altura, fondo y borde que los `select` y las fechas.
