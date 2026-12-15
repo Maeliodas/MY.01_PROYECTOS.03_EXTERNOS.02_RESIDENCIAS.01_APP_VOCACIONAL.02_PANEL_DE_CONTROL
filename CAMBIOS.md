@@ -7,7 +7,26 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.6-3 (actual)
+## 1.3.6-4 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **4**.
+Endurecimiento sin tocar rutas, consultas ni el contenido del reporte: arranque fail-closed en producción, cookie de sesión `Secure` solo por HTTPS, el PDF cede el event loop mientras dibuja la tabla extensa y los handlers delegados del panel se registran una sola vez.
+
+### Cambios de esta versión
+
+**Seguridad / configuración**
+- `src/config.js`: con `NODE_ENV=production` el arranque exige `API_INGEST_KEY`, `ADMIN_USER`, `ADMIN_PASSWORD` y `ADMIN_SESSION_SECRET`; si falta alguna, el error nombra las faltantes y el proceso no arranca. Sin esto, bastaba que faltara una variable del `.env` para que el panel y la API arrancaran abiertos (pass-through en `auth.js`). En desarrollo local se conserva el comportamiento permisivo. Verificado: sin variables bloquea el arranque; con variables carga la versión `1.3.6-4`.
+- `src/server.js` (login/logout): la cookie de sesión lleva `Secure` solo cuando la petición llega por HTTPS (`req.secure` con `trust proxy` tras ngrok/Nginx); por HTTP local la cookie sigue usable. Verificado con peticiones reales: login HTTP sin `Secure`, login con `X-Forwarded-Proto: https` con `Secure`, dashboard 200.
+
+**Reporte PDF**
+- `src/server.js`: la tabla de evaluaciones cede el event loop (`setImmediate`) cada 25 filas para que Socket.IO y el resto de peticiones no se congelen mientras se dibuja. Verificado contra el PDF de la versión anterior: mismas 8 páginas y mismo texto, salvo folio y hora de emisión. Nota preexistente: dos carreras empatadas en la gráfica pueden alternar orden entre generaciones porque su consulta ordena solo por conteo (`ORDER BY value DESC`, sin desempate).
+
+**Panel (frontend)**
+- `public/admin.js`: guardas de un solo registro en `bindSuggestionButtons()` y `rebindCatalogUi()`. Antes cada refresco apilaba otro listener delegado en `document` y las acciones (confirmar, guardar, refrescar) se disparaban en duplicado.
+
+---
+
+## 1.3.6-3 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **3**.
 Configuración segura de ngrok para exponer el panel por HTTPS: el authtoken vive solo en la configuración local de ngrok del usuario (`~/.config/ngrok/ngrok.yml`, permisos 600) y se quitó del `residen.yml` versionado, que conserva únicamente la definición del túnel `residencias` hacia `127.0.0.1:8080`. Se corrigió el `.gitignore` (`.yml` no ignoraba nada; ahora ignora `residen.yml`) para que un token nunca vuelva a entrar al repositorio. El túnel se levanta con ambas configuraciones y se verificó respondiendo `/health` y `/login` por la URL pública.

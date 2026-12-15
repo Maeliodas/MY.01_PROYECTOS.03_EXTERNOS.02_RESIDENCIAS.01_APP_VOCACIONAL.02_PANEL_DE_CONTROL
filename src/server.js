@@ -274,11 +274,15 @@ app.post('/login', (req, res) => {
     return res.status(401).render('login', { error: 'Usuario o contraseña incorrectos.' });
   }
   clearFailedLogins(req.ip);
-  res.setHeader('Set-Cookie', `app_vocacional_admin=${encodeURIComponent(sessionToken())}; HttpOnly; SameSite=Lax; Path=/; Max-Age=28800`);
+  // Secure solo cuando la petición llega por HTTPS (req.secure respeta
+  // `trust proxy` tras ngrok/Nginx); por HTTP local la cookie sigue usable.
+  const secureFlag = req.secure ? '; Secure' : '';
+  res.setHeader('Set-Cookie', `app_vocacional_admin=${encodeURIComponent(sessionToken())}; HttpOnly; SameSite=Lax; Path=/; Max-Age=28800${secureFlag}`);
   res.redirect('/');
 });
-app.post('/logout', (_req, res) => {
-  res.setHeader('Set-Cookie', 'app_vocacional_admin=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0');
+app.post('/logout', (req, res) => {
+  const secureFlag = req.secure ? '; Secure' : '';
+  res.setHeader('Set-Cookie', `app_vocacional_admin=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secureFlag}`);
   res.redirect('/login');
 });
 
@@ -1054,7 +1058,14 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
       drawTableHeader();
 
       doc.font('Noto').fontSize(7).fillColor(INK);
-      for (const row of evalRows) {
+      for (let rowIndex = 0; rowIndex < evalRows.length; rowIndex++) {
+        const row = evalRows[rowIndex];
+        // Ceder el event loop cada 25 filas: Socket.IO y el resto de
+        // peticiones no se congelan mientras se dibuja la tabla extensa.
+        // El orden y el contenido del PDF no cambian.
+        if (rowIndex > 0 && rowIndex % 25 === 0) {
+          await new Promise((resolve) => setImmediate(resolve));
+        }
         const fecha = row.completed_at
           ? new Date(row.completed_at).toLocaleDateString('es-MX')
           : '—';

@@ -255,6 +255,10 @@ document.querySelectorAll('.delete-record').forEach(button => {
 });
 
 function bindSuggestionButtons(root = document) {
+  // Delegación en documento: se registra una sola vez aunque la función se
+  // invoque tras cada refresco del panel (evita confirmaciones duplicadas).
+  if (window.__suggestionButtonsBound) return;
+  window.__suggestionButtonsBound = true;
   // Delegación en documento para botones de sugerencias (aprobar / rechazar).
   document.addEventListener('click', async (event) => {
     const btn = event.target.closest('[data-suggestion]');
@@ -539,6 +543,10 @@ filterForm?.addEventListener('change', syncPdfLink);
 
 
 function rebindCatalogUi() {
+  // Delegación en documento: registrar una sola vez aunque se invoque tras
+  // cada refresco (evita handlers duplicados y refrescos dobles).
+  if (window.__catalogUiBound) return;
+  window.__catalogUiBound = true;
   // Búsqueda por texto en tablas de catálogos (delegación en documento).
   document.addEventListener('input', (event) => {
     const input = event.target.closest('.catalog-search');
