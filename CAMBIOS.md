@@ -7,7 +7,20 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.6-2 (actual)
+## 1.3.6-3 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **3**.
+Configuración segura de ngrok para exponer el panel por HTTPS: el authtoken vive solo en la configuración local de ngrok del usuario (`~/.config/ngrok/ngrok.yml`, permisos 600) y se quitó del `residen.yml` versionado, que conserva únicamente la definición del túnel `residencias` hacia `127.0.0.1:8080`. Se corrigió el `.gitignore` (`.yml` no ignoraba nada; ahora ignora `residen.yml`) para que un token nunca vuelva a entrar al repositorio. El túnel se levanta con ambas configuraciones y se verificó respondiendo `/health` y `/login` por la URL pública.
+
+### Cambios de esta versión
+
+**Configuración / seguridad**
+- `residen.yml`: se retira la línea `authtoken` (el token queda solo en la configuración local de ngrok, fuera del repo); el archivo conserva `version`, `agent` y el túnel `residencias` (`proto: http`, `addr: 127.0.0.1:8080`).
+- `.gitignore`: la entrada `.yml` (inefectiva) se reemplaza por `residen.yml`.
+
+---
+
+## 1.3.6-2 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **2**.
 Folio único por segundo en el reporte PDF: el número de reporte pasa de `RV-YYYY-MM-DD` a `RV-YYYY-MM-DD-HHMMSS` con la hora local de emisión, y el nombre de archivo descarga también lleva la hora. Dos reportes generados el mismo día ya no comparten folio.
