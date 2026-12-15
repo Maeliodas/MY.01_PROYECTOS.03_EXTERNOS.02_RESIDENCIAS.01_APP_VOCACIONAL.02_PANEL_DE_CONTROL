@@ -7,7 +7,23 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.6-4 (actual)
+## 1.3.6-5 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **5**.
+Corrección del registro huérfano al aprobar sugerencias de escuela duplicadas: si la escuela ya existe en el municipio, se reutiliza su ID en vez del ID recién generado (que el `INSERT` nunca creaba por la llave única municipio+nombre). La ingesta de evaluaciones también reutiliza la escuela existente cuando llega como pendiente, sin crear otra sugerencia. Se reparó el estudiante afectado (`escuela_prueba_004` → `escuela_prueba_003`).
+
+### Cambios de esta versión
+
+**Servidor**
+- `src/server.js` (aprobación de sugerencias): antes de insertar la escuela se busca una existente por municipio + nombre (`LOWER`); si existe se reutiliza su ID y se reactiva, y los estudiantes ligados se actualizan a ese ID.
+- `src/server.js` (ingesta `POST /api/evaluations`): si la escuela pendiente ya existe en el catálogo se usa su `school_id` directamente y no se crea una nueva sugerencia.
+
+**Datos (reparación única)**
+- `students`: el registro con `school_id = 'escuela_prueba_004'` (inexistente) se reasignó a la escuela existente `escuela_prueba_003` del mismo municipio.
+
+---
+
+## 1.3.6-4 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **4**.
 Endurecimiento sin tocar rutas, consultas ni el contenido del reporte: arranque fail-closed en producción, cookie de sesión `Secure` solo por HTTPS, el PDF cede el event loop mientras dibuja la tabla extensa y los handlers delegados del panel se registran una sola vez.

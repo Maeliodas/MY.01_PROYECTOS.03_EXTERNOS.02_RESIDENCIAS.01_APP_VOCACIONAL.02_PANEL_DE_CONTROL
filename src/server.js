@@ -175,22 +175,33 @@ app.post('/api/evaluations', requireApiKey, async (req, res) => {
       return res.status(200).json({ ok: true, duplicated: true });
     }
     let schoolSuggestionId = null;
-    if (!student.school_id && student.pending_school?.name && student.pending_school?.municipality_id) {
-      await connection.execute(
-        `INSERT INTO catalog_suggestions(kind,name,municipality_id,status) VALUES('escuela',?,?,'pending')
-         ON DUPLICATE KEY UPDATE id=LAST_INSERT_ID(id)`,
-        [normalizeDisplayName(student.pending_school.name), student.pending_school.municipality_id],
+    let resolvedSchoolId = student.school_id ?? null;
+    if (!resolvedSchoolId && student.pending_school?.name && student.pending_school?.municipality_id) {
+      const pendingSchoolName = normalizeDisplayName(student.pending_school.name);
+      const [[existingSchool]] = await connection.query(
+        'SELECT id FROM schools WHERE municipality_id = ? AND LOWER(name) = LOWER(?) LIMIT 1',
+        [student.pending_school.municipality_id, pendingSchoolName],
       );
-      const [suggestionRows] = await connection.execute(
-        `SELECT id FROM catalog_suggestions WHERE kind='escuela' AND LOWER(name)=LOWER(?) AND municipality_id=? AND status='pending' LIMIT 1`,
-        [normalizeDisplayName(student.pending_school.name), student.pending_school.municipality_id],
-      );
-      schoolSuggestionId = suggestionRows[0]?.id ?? null;
+      if (existingSchool) {
+        // La escuela ya está en el catálogo (p. ej. sugerencia aprobada y la app aún no sincronizada): reutilizarla, sin crear otra sugerencia.
+        resolvedSchoolId = existingSchool.id;
+      } else {
+        await connection.execute(
+          `INSERT INTO catalog_suggestions(kind,name,municipality_id,status) VALUES('escuela',?,?,'pending')
+           ON DUPLICATE KEY UPDATE id=LAST_INSERT_ID(id)`,
+          [pendingSchoolName, student.pending_school.municipality_id],
+        );
+        const [suggestionRows] = await connection.execute(
+          `SELECT id FROM catalog_suggestions WHERE kind='escuela' AND LOWER(name)=LOWER(?) AND municipality_id=? AND status='pending' LIMIT 1`,
+          [pendingSchoolName, student.pending_school.municipality_id],
+        );
+        schoolSuggestionId = suggestionRows[0]?.id ?? null;
+      }
     }
     const [studentInsert] = await connection.execute(
       `INSERT INTO students (local_profile_id,name,age,gender,school_id,school_suggestion_id,state_id,municipality_id)
        VALUES (?,?,?,?,?,?,?,?)`,
-      [student.local_profile_id ?? null, student.name, Number(student.age), student.gender ?? null, student.school_id ?? null, schoolSuggestionId, student.state_id ?? null, student.municipality_id ?? null],
+      [student.local_profile_id ?? null, student.name, Number(student.age), student.gender ?? null, resolvedSchoolId, schoolSuggestionId, student.state_id ?? null, student.municipality_id ?? null],
     );
     for (const name of Array.isArray(student.languages) ? student.languages : []) {
       await connection.execute('INSERT INTO student_languages (student_id, kind, name) VALUES (?, ?, ?)', [studentInsert.insertId, 'lengua', String(name)]);
@@ -482,11 +493,22 @@ app.post('/api/admin/suggestions/:id/:action', requireAdmin, async (req, res) =>
     if (action === 'approve') {
       const id = `${item.kind}_${slug(item.name)}_${String(item.id).padStart(3,'0')}`.slice(0,80);
       if (item.kind === 'escuela') {
-        await connection.execute(
-          'INSERT INTO schools(id,name,municipality_id,active) VALUES(?,?,?,1) ON DUPLICATE KEY UPDATE active=1',
-          [id, item.name, item.municipality_id],
+        // Si la escuela ya existe (sugerencia duplicada aprobada antes), reutilizar su ID:
+        // un INSERT con ON DUPLICATE KEY no crea la fila nueva y el ID generado quedaría huérfano.
+        const [existingSchools] = await connection.execute(
+          'SELECT id FROM schools WHERE municipality_id = ? AND LOWER(name) = LOWER(?) LIMIT 1',
+          [item.municipality_id, item.name],
         );
-        await connection.execute('UPDATE students SET school_id=?, school_suggestion_id=NULL WHERE school_suggestion_id=?', [id, item.id]);
+        const schoolId = existingSchools[0]?.id ?? id;
+        if (existingSchools.length) {
+          await connection.execute('UPDATE schools SET active = 1 WHERE id = ?', [schoolId]);
+        } else {
+          await connection.execute(
+            'INSERT INTO schools(id,name,municipality_id,active) VALUES(?,?,?,1)',
+            [schoolId, item.name, item.municipality_id],
+          );
+        }
+        await connection.execute('UPDATE students SET school_id=?, school_suggestion_id=NULL WHERE school_suggestion_id=?', [schoolId, item.id]);
       } else {
         await connection.execute(
           'INSERT INTO languages(id,name,kind,active) VALUES(?,?,?,1) ON DUPLICATE KEY UPDATE active=1',
