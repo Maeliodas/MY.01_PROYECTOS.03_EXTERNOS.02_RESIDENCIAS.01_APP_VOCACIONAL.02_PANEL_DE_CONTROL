@@ -65,8 +65,20 @@
             </label>
             <label class="check-filter"><input type="checkbox" name="first_only" value="1" <%= filters.first_only ? 'checked' : '' %>><span>Solo primer test por perfil local</span></label>
             <label class="check-filter"><input type="checkbox" name="exclude_flat" value="1" <%= filters.exclude_flat ? 'checked' : '' %>><span>Excluir perfiles planos</span></label>
-            <label>Desde<input type="date" name="from" value="<%= filters.from ?? '' %>"></label>
-            <label>Hasta<input type="date" name="to" value="<%= filters.to ?? '' %>"></label>
+            <label>Desde
+              <span class="date-picker">
+                <button type="button" class="date-button<%= filters.from ? '' : ' is-placeholder' %>" aria-haspopup="dialog" aria-expanded="false"><span class="date-button-text"><%= filters.from ? new Date(filters.from + 'T00:00:00').toLocaleDateString('es-MX',{day:'2-digit',month:'short',year:'numeric'}) : 'dd/mm/aaaa' %></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>
+                <input type="date" class="date-value" name="from" value="<%= filters.from ?? '' %>">
+                <div class="date-popup" hidden></div>
+              </span>
+            </label>
+            <label>Hasta
+              <span class="date-picker">
+                <button type="button" class="date-button<%= filters.to ? '' : ' is-placeholder' %>" aria-haspopup="dialog" aria-expanded="false"><span class="date-button-text"><%= filters.to ? new Date(filters.to + 'T00:00:00').toLocaleDateString('es-MX',{day:'2-digit',month:'short',year:'numeric'}) : 'dd/mm/aaaa' %></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>
+                <input type="date" class="date-value" name="to" value="<%= filters.to ?? '' %>">
+                <div class="date-popup" hidden></div>
+              </span>
+            </label>
             <button class="primary" type="submit">Aplicar filtros</button>
           </div>
         </form>

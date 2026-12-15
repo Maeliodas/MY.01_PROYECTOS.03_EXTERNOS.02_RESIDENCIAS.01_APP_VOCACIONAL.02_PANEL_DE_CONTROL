@@ -7,7 +7,21 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.6-9 (actual)
+## 1.3.6-10 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **10**.
+Calendario propio para los filtros Desde/Hasta de Resultados: el calendario abierto de `<input type="date">` lo dibuja el navegador (cuadrado, estilo del sistema) y ningún CSS puede redondearlo, a diferencia del popup de `select`. Ahora despliega una tarjeta redondeada con el diseño del panel (semana desde lunes, hoy en fondo suave, seleccionado en azul institucional, días fuera del mes atenuados, Borrar/Hoy y navegación por meses), con manejo de teclado (Esc) y cierre al clicar fuera. El botón muestra la fecha en formato local (`15 dic 2026`) y el valor sigue viajando en un `input[type=date]` oculto con formato ISO, así que `FormData`, los filtros AJAX y el enlace del PDF no cambian. «Hoy» selecciona la fecha actual; «Limpiar filtros» también restablece el texto del botón.
+
+### Cambios de esta versión
+
+**Frontend**
+- `views/dashboard.ejs`: Desde/Hasta usan `.date-picker` (botón con icono de calendario + input oculto ISO + popup), con el valor inicial ya formateado desde el servidor.
+- `public/admin.js`: `initDatePickers()` genera el calendario (42 días), navega meses, selecciona/borra/hoy, sincroniza el botón y dispara `change` para el enlace del PDF; «Limpiar filtros» restablece botón y popup.
+- `public/styles.css`: estilos `.date-*` (caja del botón igual que `select`, popup con radio/sombra, días, cabecera y pie).
+
+---
+
+## 1.3.6-9 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **9**.
 La lista ya abierta de los desplegables ahora también sigue el diseño (antes el popup nativo se veía cuadrado, sin heredar el radio del campo): con `appearance: base-select` y `::picker(select)` el popup es una tarjeta blanca redondeada (radio 12 px, borde y sombra suaves), del mismo ancho que el campo, opciones con hover azul muy claro y la marcada en azul institucional con su palomita; la flecha gira al abrir. Es mejora progresiva: donde el navegador no soporta `base-select` (p. ej. Firefox), se conserva la lista nativa actual, porque ese popup lo dibuja el navegador y ningún CSS clásico puede redondearlo sin rehacer el componente en JS.
