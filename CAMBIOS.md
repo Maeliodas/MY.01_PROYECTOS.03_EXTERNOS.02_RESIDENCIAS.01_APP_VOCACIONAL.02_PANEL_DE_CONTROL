@@ -7,7 +7,19 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.6-1 (actual)
+## 1.3.6-2 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **2**.
+Folio único por segundo en el reporte PDF: el número de reporte pasa de `RV-YYYY-MM-DD` a `RV-YYYY-MM-DD-HHMMSS` con la hora local de emisión, y el nombre de archivo descarga también lleva la hora. Dos reportes generados el mismo día ya no comparten folio.
+
+### Cambios de esta versión
+
+**Reporte PDF**
+- `src/server.js`: se agrega `timePart` (`HHMMSS` de la fecha local `today`) y se usa en `reportFolio` (`RV-YYYY-MM-DD-HHMMSS`) y en `filename` (`reporte-vocacional-ittux-YYYY-MM-DD-HHMMSS.pdf`).
+
+---
+
+## 1.3.6-1 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **1**.
 Modularización Fase 1 de `src/server.js`: se extraen configuración, autenticación, utilidades y servicios de datos a módulos propios, sin cambiar rutas, consultas ni el reporte PDF. El servidor probó arranque, login y filtros con los mismos conteos de la versión monolítica.

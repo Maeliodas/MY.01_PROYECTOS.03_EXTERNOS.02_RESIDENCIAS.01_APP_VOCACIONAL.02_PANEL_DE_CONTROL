@@ -616,7 +616,8 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
     // «RV-…-09-23»). Se declara antes de usarse en `filename`.
     const today = new Date();
     const pad = (n) => String(n).padStart(2, '0');
-    const filename = `reporte-vocacional-ittux-${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}.pdf`;
+    const timePart = `${pad(today.getHours())}${pad(today.getMinutes())}${pad(today.getSeconds())}`;
+    const filename = `reporte-vocacional-ittux-${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}-${timePart}.pdf`;
     // El PDF se arma completo en memoria y sólo se envía si terminó sin
     // errores: si algo falla a mitad del dibujo se responde 500 (JSON)
     // en vez de entregar un archivo truncado/corrupto al navegador.
@@ -661,8 +662,8 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
     const issuedDate = new Date().toLocaleDateString('es-MX', {
       day: '2-digit', month: 'long', year: 'numeric',
     });
-    // Folio del reporte: derivado de la fecha local `today` (arriba).
-    const reportFolio = `RV-${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+    // Folio único por segundo de emisión: RV-YYYY-MM-DD-HHMMSS (fecha local `today`, igual que `filename`).
+    const reportFolio = `RV-${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}-${timePart}`;
 
     // Proporciones (ancho/alto) de los PNG en ../assets, para colocarlos sin
     // deformarlos aunque solo se indique una dimensión.
