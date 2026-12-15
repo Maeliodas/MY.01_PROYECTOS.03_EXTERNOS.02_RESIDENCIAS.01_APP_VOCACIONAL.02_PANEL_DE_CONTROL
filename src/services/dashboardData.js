@@ -1,0 +1,101 @@
+import { pool } from '../db.js';
+
+export function buildEvaluationFilter(query) {
+  const clauses = [];
+  const params = [];
+  const push = (sql, value) => { if (value) { clauses.push(sql); params.push(value); } };
+  push('COALESCE(st.id, pst.id) = ?', query.state);
+  push('COALESCE(m.id, pm.id) = ?', query.municipality);
+  push('s.school_id = ?', query.school);
+  push('e.holland_code = ?', query.profile);
+  push('e.top_career_id = ?', query.career);
+  if (query.from) { clauses.push('DATE(e.completed_at) >= ?'); params.push(query.from); }
+  if (query.to) { clauses.push('DATE(e.completed_at) <= ?'); params.push(query.to); }
+  return { where: clauses.length ? `WHERE ${clauses.join(' AND ')}` : '', params };
+}
+
+export async function dashboardData(query = {}) {
+  const { where, params } = buildEvaluationFilter(query);
+  const base = `FROM evaluations e
+    JOIN students s ON s.id=e.student_id
+    LEFT JOIN schools sc ON sc.id=s.school_id
+    LEFT JOIN municipalities m ON m.id=COALESCE(s.municipality_id, sc.municipality_id)
+    LEFT JOIN states st ON st.id=COALESCE(s.state_id, m.state_id)
+    LEFT JOIN catalog_suggestions cs ON cs.id=s.school_suggestion_id AND cs.kind='escuela'
+    LEFT JOIN municipalities pm ON pm.id=COALESCE(cs.municipality_id, s.municipality_id)
+    LEFT JOIN states pst ON pst.id=COALESCE(s.state_id, pm.state_id)`;
+  const [[totals]] = await pool.query(
+    `SELECT COUNT(*) total_evaluations, COUNT(DISTINCT COALESCE(sc.name,cs.name)) schools,
+            ROUND(AVG(e.top_career_affinity),1) average_affinity,
+            COUNT(DISTINCT e.holland_code) profiles ${base} ${where}`,
+    params,
+  );
+  const [careers] = await pool.query(`SELECT e.top_career_name label, COUNT(*) value ${base} ${where} GROUP BY e.top_career_name ORDER BY value DESC LIMIT 10`, params);
+  const [schools] = await pool.query(`SELECT COALESCE(sc.name,cs.name,'No especificada') label, COUNT(*) value ${base} ${where} GROUP BY COALESCE(sc.name,cs.name,'No especificada') ORDER BY value DESC LIMIT 10`, params);
+  const [provenance] = await pool.query(`SELECT CONCAT(COALESCE(m.name,pm.name,'No especificado'), ', ', COALESCE(st.name,pst.name,'No especificado')) label, COUNT(*) value ${base} ${where} GROUP BY CONCAT(COALESCE(m.name,pm.name,'No especificado'), ', ', COALESCE(st.name,pst.name,'No especificado')) ORDER BY value DESC LIMIT 10`, params);
+  const [profiles] = await pool.query(`SELECT e.holland_code label, COUNT(*) value ${base} ${where} GROUP BY e.holland_code ORDER BY value DESC LIMIT 10`, params);
+  const [affinity] = await pool.query(
+    `SELECT CASE WHEN e.top_career_affinity < 50 THEN 'Menos de 50%' WHEN e.top_career_affinity < 65 THEN '50–64%' WHEN e.top_career_affinity < 80 THEN '65–79%' WHEN e.top_career_affinity < 90 THEN '80–89%' ELSE '90–100%' END label,
+            COUNT(*) value,
+            CASE WHEN e.top_career_affinity < 50 THEN 1 WHEN e.top_career_affinity < 65 THEN 2 WHEN e.top_career_affinity < 80 THEN 3 WHEN e.top_career_affinity < 90 THEN 4 ELSE 5 END sort_order
+     ${base} ${where} GROUP BY label,sort_order ORDER BY sort_order`,
+    params,
+  );
+  // Languages are filtered through the selected evaluation students.
+  const languageFilter = where ? where.replaceAll('e.', 'e.').replace('WHERE', 'AND') : '';
+  const [languages] = await pool.query(
+    `SELECT sl.name label, COUNT(*) value FROM student_languages sl
+     JOIN students s ON s.id=sl.student_id JOIN evaluations e ON e.student_id=s.id
+     LEFT JOIN schools sc ON sc.id=s.school_id LEFT JOIN municipalities m ON m.id=COALESCE(s.municipality_id, sc.municipality_id) LEFT JOIN states st ON st.id=COALESCE(s.state_id, m.state_id)
+     LEFT JOIN catalog_suggestions cs ON cs.id=s.school_suggestion_id AND cs.kind='escuela' LEFT JOIN municipalities pm ON pm.id=COALESCE(cs.municipality_id, s.municipality_id) LEFT JOIN states pst ON pst.id=COALESCE(s.state_id, pm.state_id)
+     WHERE sl.kind='lengua' ${languageFilter} GROUP BY sl.name ORDER BY value DESC,sl.name LIMIT 10`,
+    params,
+  );
+  const [idioms] = await pool.query(
+    `SELECT sl.name label, COUNT(*) value FROM student_languages sl
+     JOIN students s ON s.id=sl.student_id JOIN evaluations e ON e.student_id=s.id
+     LEFT JOIN schools sc ON sc.id=s.school_id LEFT JOIN municipalities m ON m.id=COALESCE(s.municipality_id, sc.municipality_id) LEFT JOIN states st ON st.id=COALESCE(s.state_id, m.state_id)
+     LEFT JOIN catalog_suggestions cs ON cs.id=s.school_suggestion_id AND cs.kind='escuela' LEFT JOIN municipalities pm ON pm.id=COALESCE(cs.municipality_id, s.municipality_id) LEFT JOIN states pst ON pst.id=COALESCE(s.state_id, pm.state_id)
+     WHERE sl.kind='idioma' ${languageFilter} GROUP BY sl.name ORDER BY value DESC,sl.name LIMIT 10`,
+    params,
+  );
+  // La tabla de resultados no depende de un JOIN/GROUP BY con student_languages.
+  // Esto evita que una evaluación válida desaparezca del panel por diferencias
+  // de SQL mode o por no tener lenguas/idiomas asociados.
+  const [recentEvaluations] = await pool.query(
+    `SELECT e.id,COALESCE(st.name,pst.name) state_name,COALESCE(m.name,pm.name) municipality_name,COALESCE(sc.name,cs.name) school_name,e.holland_code,
+            e.top_career_name,e.top_career_affinity,e.completed_at,
+            (SELECT GROUP_CONCAT(DISTINCT sl.name ORDER BY sl.name SEPARATOR ', ')
+               FROM student_languages sl WHERE sl.student_id=s.id AND sl.kind='lengua') lenguas,
+            (SELECT GROUP_CONCAT(DISTINCT sl.name ORDER BY sl.name SEPARATOR ', ')
+               FROM student_languages sl WHERE sl.student_id=s.id AND sl.kind='idioma') idiomas
+     ${base} ${where}
+     ORDER BY e.completed_at DESC, e.id DESC LIMIT 300`,
+    params,
+  );
+  const [openAnswers] = await pool.query(
+    `SELECT oa.evaluation_id, c.name career_name,
+            COALESCE(NULLIF(oa.question_text,''), dq.question_text) question_text, oa.answer
+       FROM evaluation_open_answers oa
+       JOIN careers c ON c.id=oa.career_id
+       LEFT JOIN department_open_questions dq ON dq.department=c.department
+       JOIN evaluations e ON e.id=oa.evaluation_id
+       JOIN students s ON s.id=e.student_id
+       LEFT JOIN schools sc ON sc.id=s.school_id
+       LEFT JOIN municipalities m ON m.id=COALESCE(s.municipality_id, sc.municipality_id)
+       LEFT JOIN states st ON st.id=COALESCE(s.state_id, m.state_id)
+       LEFT JOIN catalog_suggestions cs ON cs.id=s.school_suggestion_id AND cs.kind='escuela'
+       LEFT JOIN municipalities pm ON pm.id=COALESCE(cs.municipality_id, s.municipality_id)
+       LEFT JOIN states pst ON pst.id=COALESCE(s.state_id, pm.state_id)
+       ${where}
+       ORDER BY e.completed_at DESC, oa.id`,
+    params,
+  );
+  const answersByEvaluation = {};
+  for (const row of openAnswers) {
+    answersByEvaluation[row.evaluation_id] ??= [];
+    answersByEvaluation[row.evaluation_id].push(row);
+  }
+  for (const row of recentEvaluations) row.open_answers = answersByEvaluation[row.id] ?? [];
+  return { totals, careers, schools, provenance, profiles, affinity, languages, idioms, evaluations: recentEvaluations };
+}

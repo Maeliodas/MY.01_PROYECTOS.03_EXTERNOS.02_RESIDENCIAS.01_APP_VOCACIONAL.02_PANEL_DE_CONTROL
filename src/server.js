@@ -9,6 +9,11 @@ import { Server as SocketServer } from 'socket.io';
 import PDFDocument from 'pdfkit';
 import { PassThrough } from 'stream';
 import { pool } from './db.js';
+import { port, host, panelVersion, adminUser, adminPassword } from './config.js';
+import { loginThrottled, registerFailedLogin, clearFailedLogins, requireApiKey, parseCookies, sessionToken, validSession, requireAdmin } from './auth.js';
+import { slug, validateDepartment, generatedCatalogId, bumpCatalogVersion, bodyValues, normalizeDisplayName, readCareerWeights, hollandFromWeights, validateRelatedCareer } from './utils.js';
+import { dashboardData } from './services/dashboardData.js';
+import { catalogAdminData } from './services/catalogAdminData.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -26,11 +31,6 @@ function notifyAdmins(event, payload = {}) {
 }
 
 
-const port = Number(process.env.PORT ?? 8080);
-const panelVersion = '1.3.5-3';
-const apiIngestKey = process.env.API_INGEST_KEY ?? '';
-const adminUser = process.env.ADMIN_USER ?? '';
-const adminPassword = process.env.ADMIN_PASSWORD ?? '';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -70,106 +70,12 @@ app.use((req, res, next) => {
   next();
 });
 
-// Freno simple contra fuerza bruta al login (memoria, sin dependencias).
-const loginAttempts = new Map();
-function loginThrottled(ip) {
-  const now = Date.now();
-  const entry = loginAttempts.get(ip);
-  if (!entry || now > entry.reset) {
-    loginAttempts.set(ip, { count: 0, reset: now + 10 * 60 * 1000 });
-    return false;
-  }
-  return entry.count >= 10;
-}
-function registerFailedLogin(ip) {
-  const now = Date.now();
-  let entry = loginAttempts.get(ip);
-  if (!entry || now > entry.reset) entry = { count: 0, reset: now + 10 * 60 * 1000 };
-  entry.count += 1;
-  loginAttempts.set(ip, entry);
-}
-
-function requireApiKey(req, res, next) {
-  if (!apiIngestKey) return next();
-  const authorization = req.get('authorization') ?? '';
-  if (authorization === `Bearer ${apiIngestKey}`) return next();
-  return res.status(401).json({ error: 'Credencial de aplicación inválida' });
-}
-
-function parseCookies(req) {
-  return Object.fromEntries(String(req.headers.cookie ?? '').split(';').map(v => v.trim()).filter(Boolean).map(v => {
-    const i = v.indexOf('='); return i < 0 ? [v, ''] : [v.slice(0, i), decodeURIComponent(v.slice(i + 1))];
-  }));
-}
-
-const sessionSecret = process.env.ADMIN_SESSION_SECRET || `${adminUser}:${adminPassword}:${apiIngestKey}`;
-function sessionToken() {
-  const payload = `${adminUser}|${Date.now()}`;
-  const sig = crypto.createHmac('sha256', sessionSecret).update(payload).digest('hex');
-  return Buffer.from(`${payload}|${sig}`).toString('base64url');
-}
-function validSession(token) {
-  try {
-    const [user, issued, sig] = Buffer.from(token, 'base64url').toString('utf8').split('|');
-    if (user !== adminUser || !issued || !sig) return false;
-    if (Date.now() - Number(issued) > 8 * 60 * 60 * 1000) return false;
-    const payload = `${user}|${issued}`;
-    const expected = crypto.createHmac('sha256', sessionSecret).update(payload).digest('hex');
-    return crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
-  } catch (_) { return false; }
-}
-function requireAdmin(req, res, next) {
-  if (!adminUser || !adminPassword) return next();
-  const token = parseCookies(req).app_vocacional_admin;
-  if (token && validSession(token)) return next();
-  if (req.path.startsWith('/api/')) return res.status(401).json({ error: 'Sesión administrativa requerida' });
-  return res.redirect('/login');
-}
-
 // Verifica si existe una sesión administrativa activa.
 app.get('/api/auth/session', (req, res) => {
   const token = parseCookies(req).app_vocacional_admin;
   if (token && validSession(token)) return res.json({ ok: true });
   res.status(401).json({ ok: false });
 });
-
-function slug(value) {
-  return String(value ?? '')
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')
-    .slice(0, 50);
-}
-
-
-const DEPARTMENTS = [
-  'Ciencias de la Tierra',
-  'Económico Administrativo',
-  'Química',
-  'Sistemas y Computación',
-  'Metal Mecánica',
-  'Eléctrica',
-];
-
-function validateDepartment(value) {
-  const department = String(value ?? '').trim();
-  if (!DEPARTMENTS.includes(department)) {
-    throw new Error('Selecciona un departamento válido.');
-  }
-  return department;
-}
-
-function generatedCatalogId(type, label = '') {
-  const token = `${Date.now().toString(36)}${crypto.randomBytes(2).toString('hex')}`;
-  if (type === 'states') return `s${crypto.randomBytes(4).toString('hex').slice(0,7)}`;
-  if (type === 'municipalities') return `m${crypto.randomBytes(6).toString('hex')}`;
-  const prefix = { municipalities: 'mun', schools: 'esc', languages: 'lan' }[type] ?? type.slice(0, 3);
-  const base = slug(label).slice(0, 48) || 'registro';
-  return `${prefix}_${base}_${token}`.slice(0, 80);
-}
-
-async function bumpCatalogVersion(connection = pool) {
-  await connection.query('UPDATE catalog_meta SET version = version + 1 WHERE id = 1');
-}
 
 app.get('/health', async (_req, res) => {
   await pool.query('SELECT 1');
@@ -343,160 +249,6 @@ app.post('/api/evaluations', requireApiKey, async (req, res) => {
   }
 });
 
-function buildEvaluationFilter(query) {
-  const clauses = [];
-  const params = [];
-  const push = (sql, value) => { if (value) { clauses.push(sql); params.push(value); } };
-  push('COALESCE(st.id, pst.id) = ?', query.state);
-  push('COALESCE(m.id, pm.id) = ?', query.municipality);
-  push('s.school_id = ?', query.school);
-  push('e.holland_code = ?', query.profile);
-  push('e.top_career_id = ?', query.career);
-  if (query.from) { clauses.push('DATE(e.completed_at) >= ?'); params.push(query.from); }
-  if (query.to) { clauses.push('DATE(e.completed_at) <= ?'); params.push(query.to); }
-  return { where: clauses.length ? `WHERE ${clauses.join(' AND ')}` : '', params };
-}
-
-async function dashboardData(query = {}) {
-  const { where, params } = buildEvaluationFilter(query);
-  const base = `FROM evaluations e
-    JOIN students s ON s.id=e.student_id
-    LEFT JOIN schools sc ON sc.id=s.school_id
-    LEFT JOIN municipalities m ON m.id=COALESCE(s.municipality_id, sc.municipality_id)
-    LEFT JOIN states st ON st.id=COALESCE(s.state_id, m.state_id)
-    LEFT JOIN catalog_suggestions cs ON cs.id=s.school_suggestion_id AND cs.kind='escuela'
-    LEFT JOIN municipalities pm ON pm.id=COALESCE(cs.municipality_id, s.municipality_id)
-    LEFT JOIN states pst ON pst.id=COALESCE(s.state_id, pm.state_id)`;
-  const [[totals]] = await pool.query(
-    `SELECT COUNT(*) total_evaluations, COUNT(DISTINCT COALESCE(sc.name,cs.name)) schools,
-            ROUND(AVG(e.top_career_affinity),1) average_affinity,
-            COUNT(DISTINCT e.holland_code) profiles ${base} ${where}`,
-    params,
-  );
-  const [careers] = await pool.query(`SELECT e.top_career_name label, COUNT(*) value ${base} ${where} GROUP BY e.top_career_name ORDER BY value DESC LIMIT 10`, params);
-  const [schools] = await pool.query(`SELECT COALESCE(sc.name,cs.name,'No especificada') label, COUNT(*) value ${base} ${where} GROUP BY COALESCE(sc.name,cs.name,'No especificada') ORDER BY value DESC LIMIT 10`, params);
-  const [provenance] = await pool.query(`SELECT CONCAT(COALESCE(m.name,pm.name,'No especificado'), ', ', COALESCE(st.name,pst.name,'No especificado')) label, COUNT(*) value ${base} ${where} GROUP BY CONCAT(COALESCE(m.name,pm.name,'No especificado'), ', ', COALESCE(st.name,pst.name,'No especificado')) ORDER BY value DESC LIMIT 10`, params);
-  const [profiles] = await pool.query(`SELECT e.holland_code label, COUNT(*) value ${base} ${where} GROUP BY e.holland_code ORDER BY value DESC LIMIT 10`, params);
-  const [affinity] = await pool.query(
-    `SELECT CASE WHEN e.top_career_affinity < 50 THEN 'Menos de 50%' WHEN e.top_career_affinity < 65 THEN '50–64%' WHEN e.top_career_affinity < 80 THEN '65–79%' WHEN e.top_career_affinity < 90 THEN '80–89%' ELSE '90–100%' END label,
-            COUNT(*) value,
-            CASE WHEN e.top_career_affinity < 50 THEN 1 WHEN e.top_career_affinity < 65 THEN 2 WHEN e.top_career_affinity < 80 THEN 3 WHEN e.top_career_affinity < 90 THEN 4 ELSE 5 END sort_order
-     ${base} ${where} GROUP BY label,sort_order ORDER BY sort_order`,
-    params,
-  );
-  // Languages are filtered through the selected evaluation students.
-  const languageFilter = where ? where.replaceAll('e.', 'e.').replace('WHERE', 'AND') : '';
-  const [languages] = await pool.query(
-    `SELECT sl.name label, COUNT(*) value FROM student_languages sl
-     JOIN students s ON s.id=sl.student_id JOIN evaluations e ON e.student_id=s.id
-     LEFT JOIN schools sc ON sc.id=s.school_id LEFT JOIN municipalities m ON m.id=COALESCE(s.municipality_id, sc.municipality_id) LEFT JOIN states st ON st.id=COALESCE(s.state_id, m.state_id)
-     LEFT JOIN catalog_suggestions cs ON cs.id=s.school_suggestion_id AND cs.kind='escuela' LEFT JOIN municipalities pm ON pm.id=COALESCE(cs.municipality_id, s.municipality_id) LEFT JOIN states pst ON pst.id=COALESCE(s.state_id, pm.state_id)
-     WHERE sl.kind='lengua' ${languageFilter} GROUP BY sl.name ORDER BY value DESC,sl.name LIMIT 10`,
-    params,
-  );
-  const [idioms] = await pool.query(
-    `SELECT sl.name label, COUNT(*) value FROM student_languages sl
-     JOIN students s ON s.id=sl.student_id JOIN evaluations e ON e.student_id=s.id
-     LEFT JOIN schools sc ON sc.id=s.school_id LEFT JOIN municipalities m ON m.id=COALESCE(s.municipality_id, sc.municipality_id) LEFT JOIN states st ON st.id=COALESCE(s.state_id, m.state_id)
-     LEFT JOIN catalog_suggestions cs ON cs.id=s.school_suggestion_id AND cs.kind='escuela' LEFT JOIN municipalities pm ON pm.id=COALESCE(cs.municipality_id, s.municipality_id) LEFT JOIN states pst ON pst.id=COALESCE(s.state_id, pm.state_id)
-     WHERE sl.kind='idioma' ${languageFilter} GROUP BY sl.name ORDER BY value DESC,sl.name LIMIT 10`,
-    params,
-  );
-  // La tabla de resultados no depende de un JOIN/GROUP BY con student_languages.
-  // Esto evita que una evaluación válida desaparezca del panel por diferencias
-  // de SQL mode o por no tener lenguas/idiomas asociados.
-  const [recentEvaluations] = await pool.query(
-    `SELECT e.id,COALESCE(st.name,pst.name) state_name,COALESCE(m.name,pm.name) municipality_name,COALESCE(sc.name,cs.name) school_name,e.holland_code,
-            e.top_career_name,e.top_career_affinity,e.completed_at,
-            (SELECT GROUP_CONCAT(DISTINCT sl.name ORDER BY sl.name SEPARATOR ', ')
-               FROM student_languages sl WHERE sl.student_id=s.id AND sl.kind='lengua') lenguas,
-            (SELECT GROUP_CONCAT(DISTINCT sl.name ORDER BY sl.name SEPARATOR ', ')
-               FROM student_languages sl WHERE sl.student_id=s.id AND sl.kind='idioma') idiomas
-     ${base} ${where}
-     ORDER BY e.completed_at DESC, e.id DESC LIMIT 300`,
-    params,
-  );
-  const [openAnswers] = await pool.query(
-    `SELECT oa.evaluation_id, c.name career_name,
-            COALESCE(NULLIF(oa.question_text,''), dq.question_text) question_text, oa.answer
-       FROM evaluation_open_answers oa
-       JOIN careers c ON c.id=oa.career_id
-       LEFT JOIN department_open_questions dq ON dq.department=c.department
-       JOIN evaluations e ON e.id=oa.evaluation_id
-       JOIN students s ON s.id=e.student_id
-       LEFT JOIN schools sc ON sc.id=s.school_id
-       LEFT JOIN municipalities m ON m.id=COALESCE(s.municipality_id, sc.municipality_id)
-       LEFT JOIN states st ON st.id=COALESCE(s.state_id, m.state_id)
-       LEFT JOIN catalog_suggestions cs ON cs.id=s.school_suggestion_id AND cs.kind='escuela'
-       LEFT JOIN municipalities pm ON pm.id=COALESCE(cs.municipality_id, s.municipality_id)
-       LEFT JOIN states pst ON pst.id=COALESCE(s.state_id, pm.state_id)
-       ${where}
-       ORDER BY e.completed_at DESC, oa.id`,
-    params,
-  );
-  const answersByEvaluation = {};
-  for (const row of openAnswers) {
-    answersByEvaluation[row.evaluation_id] ??= [];
-    answersByEvaluation[row.evaluation_id].push(row);
-  }
-  for (const row of recentEvaluations) row.open_answers = answersByEvaluation[row.id] ?? [];
-  return { totals, careers, schools, provenance, profiles, affinity, languages, idioms, evaluations: recentEvaluations };
-}
-
-async function catalogAdminData(query = {}) {
-  // Filtros por catálogo: cada consulta usa solo las columnas de sus propias tablas.
-  // - municipalities: filtra por estado (m.state_id)
-  // - schools: filtra por estado del municipio (m.state_id) y/o por municipio (sc.municipality_id)
-  // - languages: filtra por tipo (kind), solo valores válidos
-  const stateId = query.state_id ? String(query.state_id) : '';
-  const municipalityId = query.municipality_id ? String(query.municipality_id) : '';
-  const kind = ['lengua', 'idioma'].includes(query.kind) ? query.kind : '';
-
-  const municipalitiesWhere = stateId ? 'WHERE m.state_id = ?' : '';
-  const municipalitiesParams = stateId ? [stateId] : [];
-
-  const schoolConditions = [];
-  const schoolParams = [];
-  if (stateId) {
-    schoolConditions.push('m.state_id = ?');
-    schoolParams.push(stateId);
-  }
-  if (municipalityId) {
-    schoolConditions.push('sc.municipality_id = ?');
-    schoolParams.push(municipalityId);
-  }
-  const schoolsWhere = schoolConditions.length ? `WHERE ${schoolConditions.join(' AND ')}` : '';
-
-  const languagesWhere = kind ? 'WHERE kind = ?' : '';
-  const languagesParams = kind ? [kind] : [];
-
-  const [[meta], [states], [municipalities], [schools], [languages], [careers], [departmentQuestions], [questions], [suggestions], [weights], [careerQuestions]] = await Promise.all([
-    pool.query('SELECT version,updated_at FROM catalog_meta WHERE id=1'),
-    pool.query('SELECT * FROM states ORDER BY active DESC,name'),
-    pool.query(`SELECT m.*,s.name state_name FROM municipalities m JOIN states s ON s.id=m.state_id ${municipalitiesWhere} ORDER BY m.active DESC,s.name,m.name`, municipalitiesParams),
-    pool.query(`SELECT sc.*,m.state_id,s.name state_name,m.name municipality_name FROM schools sc LEFT JOIN municipalities m ON m.id=sc.municipality_id LEFT JOIN states s ON s.id=m.state_id ${schoolsWhere} ORDER BY sc.active DESC,sc.name`, schoolParams),
-    pool.query(`SELECT * FROM languages ${languagesWhere} ORDER BY active DESC,kind,name`, languagesParams),
-    pool.query('SELECT * FROM careers ORDER BY active DESC,name'),
-    pool.query('SELECT * FROM department_open_questions ORDER BY department'),
-    pool.query('SELECT * FROM questions ORDER BY active DESC,id'),
-    pool.query("SELECT cs.*,m.name municipality_name,st.name state_name FROM catalog_suggestions cs LEFT JOIN municipalities m ON m.id=cs.municipality_id LEFT JOIN states st ON st.id=m.state_id ORDER BY FIELD(cs.status,'pending','approved','rejected'),cs.created_at DESC LIMIT 200"),
-    pool.query('SELECT career_id,dimension,weight FROM career_riasec_weights'),
-    pool.query('SELECT career_id,question_id FROM career_questions ORDER BY question_id'),
-  ]);
-  const weightMap = {};
-  for (const row of weights) {
-    weightMap[row.career_id] ??= {};
-    weightMap[row.career_id][row.dimension] = Number(row.weight);
-  }
-  const questionMap = {};
-  for (const row of careerQuestions) {
-    questionMap[row.career_id] ??= [];
-    questionMap[row.career_id].push(row.question_id);
-  }
-  const careersWithRules = careers.map(row => ({...row, weights: weightMap[row.id] ?? {}, question_ids: questionMap[row.id] ?? []}));
-  return { meta: meta ?? { version: 1 }, states, municipalities, schools, languages, careers: careersWithRules, departmentQuestions, departments: DEPARTMENTS, questions, suggestions };
-}
-
 app.get('/api/dashboard/summary', requireAdmin, async (req, res) => {
   try { res.json(await dashboardData(req.query)); }
   catch (error) { console.error(error); res.status(500).json({ error: 'Error consultando estadísticas' }); }
@@ -521,7 +273,7 @@ app.post('/login', (req, res) => {
     registerFailedLogin(req.ip);
     return res.status(401).render('login', { error: 'Usuario o contraseña incorrectos.' });
   }
-  loginAttempts.delete(req.ip);
+  clearFailedLogins(req.ip);
   res.setHeader('Set-Cookie', `app_vocacional_admin=${encodeURIComponent(sessionToken())}; HttpOnly; SameSite=Lax; Path=/; Max-Age=28800`);
   res.redirect('/');
 });
@@ -549,39 +301,6 @@ const simpleCatalogs = {
   schools: { table: 'schools', fields: ['id','name','municipality_id','type','active'] },
   languages: { table: 'languages', fields: ['id','name','kind','active'] },
 };
-
-function bodyValues(fields, body) {
-  const values = {};
-  for (const field of fields) {
-    if (body[field] !== undefined) values[field] = body[field] === '' ? null : body[field];
-  }
-  if ('active' in values) values.active = Number(values.active) ? 1 : 0;
-  return values;
-}
-
-function normalizeDisplayName(value) {
-  const clean = String(value ?? '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('es-MX');
-  return clean ? clean.charAt(0).toLocaleUpperCase('es-MX') + clean.slice(1) : '';
-}
-function readCareerWeights(body) {
-  const weights = {};
-  for (const dim of ['R','I','A','S','E','C']) {
-    const value = Number(body[`weight_${dim}`]);
-    if (!Number.isFinite(value) || value < 0 || value > 10) throw new Error(`El valor ${dim} debe estar entre 0 y 10.`);
-    weights[dim] = value;
-  }
-  return weights;
-}
-function hollandFromWeights(weights) {
-  const order = ['R','I','A','S','E','C'];
-  return [...order].sort((a,b) => weights[b] - weights[a] || order.indexOf(a)-order.indexOf(b)).slice(0,3).join('');
-}
-async function validateRelatedCareer(connection, id) {
-  if (!id) return null;
-  const [rows] = await connection.execute('SELECT id FROM careers WHERE id=? LIMIT 1', [id]);
-  if (!rows.length) throw new Error('La carrera relacionada no existe.');
-  return id;
-}
 
 app.post('/api/admin/catalog/:type', requireAdmin, async (req, res) => {
   const type = req.params.type;
@@ -897,7 +616,8 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
     // «RV-…-09-23»). Se declara antes de usarse en `filename`.
     const today = new Date();
     const pad = (n) => String(n).padStart(2, '0');
-    const filename = `reporte-vocacional-ittux-${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}.pdf`;
+    const timePart = `${pad(today.getHours())}${pad(today.getMinutes())}${pad(today.getSeconds())}`;
+    const filename = `reporte-vocacional-ittux-${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}-${timePart}.pdf`;
     // El PDF se arma completo en memoria y sólo se envía si terminó sin
     // errores: si algo falla a mitad del dibujo se responde 500 (JSON)
     // en vez de entregar un archivo truncado/corrupto al navegador.
@@ -942,8 +662,8 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
     const issuedDate = new Date().toLocaleDateString('es-MX', {
       day: '2-digit', month: 'long', year: 'numeric',
     });
-    // Folio del reporte: derivado de la fecha local `today` (arriba).
-    const reportFolio = `RV-${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+    // Folio único por segundo de emisión: RV-YYYY-MM-DD-HHMMSS (fecha local `today`, igual que `filename`).
+    const reportFolio = `RV-${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}-${timePart}`;
 
     // Proporciones (ancho/alto) de los PNG en ../assets, para colocarlos sin
     // deformarlos aunque solo se indique una dimensión.
@@ -1424,7 +1144,7 @@ io.on('connection', (socket) => {
   socket.on('disconnect', () => {});
 });
 
-server.listen(port, '0.0.0.0', () => {
+server.listen(port, host, () => {
   console.log(`App Vocacional ITTUX Panel: http://localhost:${port}`);
   console.log(`  · Tiempo real (Socket.IO) activo`);
   console.log(`  · Reportes PDF: GET /api/admin/report.pdf`);

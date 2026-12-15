@@ -7,7 +7,48 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.5-3 (actual)
+## 1.3.6-3 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **3**.
+Configuración segura de ngrok para exponer el panel por HTTPS: el authtoken vive solo en la configuración local de ngrok del usuario (`~/.config/ngrok/ngrok.yml`, permisos 600) y se quitó del `residen.yml` versionado, que conserva únicamente la definición del túnel `residencias` hacia `127.0.0.1:8080`. Se corrigió el `.gitignore` (`.yml` no ignoraba nada; ahora ignora `residen.yml`) para que un token nunca vuelva a entrar al repositorio. El túnel se levanta con ambas configuraciones y se verificó respondiendo `/health` y `/login` por la URL pública.
+
+### Cambios de esta versión
+
+**Configuración / seguridad**
+- `residen.yml`: se retira la línea `authtoken` (el token queda solo en la configuración local de ngrok, fuera del repo); el archivo conserva `version`, `agent` y el túnel `residencias` (`proto: http`, `addr: 127.0.0.1:8080`).
+- `.gitignore`: la entrada `.yml` (inefectiva) se reemplaza por `residen.yml`.
+
+---
+
+## 1.3.6-2 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **2**.
+Folio único por segundo en el reporte PDF: el número de reporte pasa de `RV-YYYY-MM-DD` a `RV-YYYY-MM-DD-HHMMSS` con la hora local de emisión, y el nombre de archivo descarga también lleva la hora. Dos reportes generados el mismo día ya no comparten folio.
+
+### Cambios de esta versión
+
+**Reporte PDF**
+- `src/server.js`: se agrega `timePart` (`HHMMSS` de la fecha local `today`) y se usa en `reportFolio` (`RV-YYYY-MM-DD-HHMMSS`) y en `filename` (`reporte-vocacional-ittux-YYYY-MM-DD-HHMMSS.pdf`).
+
+---
+
+## 1.3.6-1 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **1**.
+Modularización Fase 1 de `src/server.js`: se extraen configuración, autenticación, utilidades y servicios de datos a módulos propios, sin cambiar rutas, consultas ni el reporte PDF. El servidor probó arranque, login y filtros con los mismos conteos de la versión monolítica.
+
+### Cambios de esta versión
+
+**Servidor (modularización)**
+- `src/config.js` (nuevo): puerto, `HOST` (por defecto `0.0.0.0`), versión del panel, credenciales y secreto de sesión desde el entorno.
+- `src/auth.js` (nuevo): cookies, token de sesión HMAC, `requireApiKey`, `requireAdmin`, freno anti fuerza bruta y `clearFailedLogins()`.
+- `src/utils.js` (nuevo): `slug`, departamentos, validación de departamento, generación de IDs de catálogo, `bumpCatalogVersion`, valores de formularios y cálculo de perfil Holland.
+- `src/services/dashboardData.js` y `src/services/catalogAdminData.js` (nuevos): consultas del dashboard y de catálogos, incluidos los filtros por estado, municipio y tipo.
+- `src/server.js`: consume los módulos anteriores; conserva rutas, Socket.IO y el reporte PDF intactos.
+
+---
+
+## 1.3.5-3 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **5**, revisión **3**.
 Diseño de filtros de catálogos alineado al card de CRUD: los bloques de filtro dentro de las tarjetas de tabla ahora usan el mismo patrón visual que el formulario de agregar (relleno de 18px, interlineado de 11px entre elementos, etiquetas y campos con los mismos bordes, radios y foco). Se verificó el refresco del CRUD contra el servidor activo: crear, editar y dar de baja un estado temporal se reflejó en el panel, la pregunta de departamento se guardó correctamente y el filtro solo-municipio devolvió exactamente las escuelas de ese municipio; el registro temporal fue eliminado al finalizar la prueba.

@@ -1,5 +1,5 @@
 node_modules/
 .env
-.yml
+residen.yml
 *.log
 .DS_Store
