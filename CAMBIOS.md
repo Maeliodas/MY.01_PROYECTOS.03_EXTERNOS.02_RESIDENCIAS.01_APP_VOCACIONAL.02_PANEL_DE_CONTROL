@@ -7,7 +7,19 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.6-8 (actual)
+## 1.3.6-9 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **9**.
+La lista ya abierta de los desplegables ahora también sigue el diseño (antes el popup nativo se veía cuadrado, sin heredar el radio del campo): con `appearance: base-select` y `::picker(select)` el popup es una tarjeta blanca redondeada (radio 12 px, borde y sombra suaves), del mismo ancho que el campo, opciones con hover azul muy claro y la marcada en azul institucional con su palomita; la flecha gira al abrir. Es mejora progresiva: donde el navegador no soporta `base-select` (p. ej. Firefox), se conserva la lista nativa actual, porque ese popup lo dibuja el navegador y ningún CSS clásico puede redondearlo sin rehacer el componente en JS.
+
+### Cambios de esta versión
+
+**Frontend**
+- `public/styles.css`: bloque `@supports (appearance: base-select)` para `select`, `.filter-panel` y `.filter-tools`: `::picker(select)` con radio/sombra/padding, `option` con radio y peso 400, `option:checked` azul institucional, `option::checkmark` heredado y `::picker-icon` con el chevró SVG que rota 180° al abrir (`:open`).
+
+---
+
+## 1.3.6-8 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **8**.
 Diseño propio para los desplegables (`select`): se retira la flecha nativa, cuadrada y ajena al resto de la interfaz (`appearance:none`), y en su lugar se dibuja un chevró SVG en azul institucional con espacio reservado a la derecha para que no tape el texto. Aplica a todos los desplegables del panel (filtros de Resultados, filtros y formularios de catálogos) con una sola regla. La lista abierta sigue siendo la del sistema operativo; lo que el navegador deja personalizar es la flecha, el campo cerrado y el fondo/texto de las opciones.
