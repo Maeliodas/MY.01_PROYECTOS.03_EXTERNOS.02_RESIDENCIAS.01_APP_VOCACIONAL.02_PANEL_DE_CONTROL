@@ -9,8 +9,18 @@
     <input type="hidden" name="active" value="1">
     <button class="primary" type="submit">Guardar escuela</button>
   </form>
+
   <div class="card table-card">
-    <div class="table-tools"><input class="catalog-search" placeholder="Buscar escuela, municipio o estado…"></div>
+    <div class="table-tools filter-tools">
+      <label>Estado</label>
+      <select name="state_id" class="catalog-filter" data-catalog="schools">
+        <option value="">Todos los estados</option><% for(const s of catalogs.states){if(s.active){%><option value="<%= s.id %>"<%= filters.state_id === s.id ? ' selected' : '' %>> <%= s.name %></option><%}}%></select>
+      <label>Municipio</label>
+      <select name="municipality_id" class="catalog-filter" data-catalog="schools">
+        <option value="">Todos los municipios</option><% for(const m of catalogs.municipalities){if(m.active){%><option data-state="<%= m.state_id %>" value="<%= m.id %>"<%= filters.municipality_id === m.id ? ' selected' : '' %>> <%= m.name %></option><%}}%></select>
+      <input class="catalog-search" placeholder="Buscar escuela, municipio o estado…">
+      <button type="button" class="primary apply-catalog-filters">Aplicar filtros</button>
+    </div>
     <div class="table-wrap"><table class="catalog-table">
       <thead><tr><th>Escuela</th><th>Procedencia</th><th>Estatus</th><th></th></tr></thead>
       <tbody><% for(const r of catalogs.schools){ %><tr data-search="<%= r.name %> <%= r.municipality_name ?? '' %> <%= r.state_name ?? '' %>">

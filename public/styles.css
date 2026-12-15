@@ -90,3 +90,18 @@
 .kpis article:hover,.dashboard-grid .card:hover{transform:translateY(-3px);box-shadow:0 10px 26px rgba(27,57,106,.12)}
 .suggestion-row:hover,.department-question-item:hover{transform:translateY(-1px)}
 @media (prefers-reduced-motion:reduce){.card,.kpis article,.suggestion-row,.department-question-item{animation:none!important;transition:none!important}}
+
+.filter-panel{padding:14px;max-width:340px}
+.filter-panel .table-tools{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.filter-panel .table-tools label{font-size:11px;font-weight:750;color:#6B8CAE;margin-bottom:6px;display:block;min-width:0}
+.filter-panel .table-tools select,.filter-panel .table-tools input{min-width:0;width:100%;font:inherit;font-size:13px;color:var(--ink);background:#fff;border:1px solid #C9D3E0;border-radius:8px;padding:10px 11px;outline:none}
+.filter-panel .table-tools select:focus,.filter-panel .table-tools input:focus{border-color:#6d927c;box-shadow:0 0 0 3px rgba(91,127,175,.09)}
+@media (max-width:800px){
+  .filter-panel .table-tools{grid-template-columns:repeat(2,minmax(160px,1fr))}
+}
+
+/* Filtros de catálogos dentro de la tarjeta de tabla: mismo patrón visual que .crud-form */
+.filter-tools{display:flex;flex-direction:column;gap:11px;padding:18px}
+.filter-tools label{font-size:11px;font-weight:650;color:#6B8CAE;display:flex;flex-direction:column;gap:6px}
+.filter-tools select,.filter-tools input{width:100%;max-width:none;font:inherit;font-size:13px;color:var(--ink);background:#fff;border:1px solid #C9D3E0;border-radius:8px;padding:10px 11px;outline:none}
+.filter-tools select:focus,.filter-tools input:focus{border-color:#6d927c;box-shadow:0 0 0 3px rgba(91,127,175,.09)}

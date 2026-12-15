@@ -27,7 +27,7 @@ function notifyAdmins(event, payload = {}) {
 
 
 const port = Number(process.env.PORT ?? 8080);
-const panelVersion = '1.2.2-9';
+const panelVersion = '1.3.5-3';
 const apiIngestKey = process.env.API_INGEST_KEY ?? '';
 const adminUser = process.env.ADMIN_USER ?? '';
 const adminPassword = process.env.ADMIN_PASSWORD ?? '';
@@ -53,6 +53,10 @@ app.use(express.static(path.join(__dirname, '../public'), {
     }
   },
 }));
+// El favicon vive en assets/ (fuera de public/); se sirve solo ese archivo.
+app.get('/assets/favicon.ico', (_req, res) => {
+  res.sendFile(path.join(__dirname, '../assets/favicon.ico'));
+});
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
@@ -439,13 +443,39 @@ async function dashboardData(query = {}) {
   return { totals, careers, schools, provenance, profiles, affinity, languages, idioms, evaluations: recentEvaluations };
 }
 
-async function catalogAdminData() {
+async function catalogAdminData(query = {}) {
+  // Filtros por catálogo: cada consulta usa solo las columnas de sus propias tablas.
+  // - municipalities: filtra por estado (m.state_id)
+  // - schools: filtra por estado del municipio (m.state_id) y/o por municipio (sc.municipality_id)
+  // - languages: filtra por tipo (kind), solo valores válidos
+  const stateId = query.state_id ? String(query.state_id) : '';
+  const municipalityId = query.municipality_id ? String(query.municipality_id) : '';
+  const kind = ['lengua', 'idioma'].includes(query.kind) ? query.kind : '';
+
+  const municipalitiesWhere = stateId ? 'WHERE m.state_id = ?' : '';
+  const municipalitiesParams = stateId ? [stateId] : [];
+
+  const schoolConditions = [];
+  const schoolParams = [];
+  if (stateId) {
+    schoolConditions.push('m.state_id = ?');
+    schoolParams.push(stateId);
+  }
+  if (municipalityId) {
+    schoolConditions.push('sc.municipality_id = ?');
+    schoolParams.push(municipalityId);
+  }
+  const schoolsWhere = schoolConditions.length ? `WHERE ${schoolConditions.join(' AND ')}` : '';
+
+  const languagesWhere = kind ? 'WHERE kind = ?' : '';
+  const languagesParams = kind ? [kind] : [];
+
   const [[meta], [states], [municipalities], [schools], [languages], [careers], [departmentQuestions], [questions], [suggestions], [weights], [careerQuestions]] = await Promise.all([
     pool.query('SELECT version,updated_at FROM catalog_meta WHERE id=1'),
     pool.query('SELECT * FROM states ORDER BY active DESC,name'),
-    pool.query(`SELECT m.*,s.name state_name FROM municipalities m JOIN states s ON s.id=m.state_id ORDER BY m.active DESC,s.name,m.name`),
-    pool.query(`SELECT sc.*,m.state_id,s.name state_name,m.name municipality_name FROM schools sc LEFT JOIN municipalities m ON m.id=sc.municipality_id LEFT JOIN states s ON s.id=m.state_id ORDER BY sc.active DESC,sc.name`),
-    pool.query('SELECT * FROM languages ORDER BY active DESC,kind,name'),
+    pool.query(`SELECT m.*,s.name state_name FROM municipalities m JOIN states s ON s.id=m.state_id ${municipalitiesWhere} ORDER BY m.active DESC,s.name,m.name`, municipalitiesParams),
+    pool.query(`SELECT sc.*,m.state_id,s.name state_name,m.name municipality_name FROM schools sc LEFT JOIN municipalities m ON m.id=sc.municipality_id LEFT JOIN states s ON s.id=m.state_id ${schoolsWhere} ORDER BY sc.active DESC,sc.name`, schoolParams),
+    pool.query(`SELECT * FROM languages ${languagesWhere} ORDER BY active DESC,kind,name`, languagesParams),
     pool.query('SELECT * FROM careers ORDER BY active DESC,name'),
     pool.query('SELECT * FROM department_open_questions ORDER BY department'),
     pool.query('SELECT * FROM questions ORDER BY active DESC,id'),
@@ -502,7 +532,7 @@ app.post('/logout', (_req, res) => {
 
 app.get('/', requireAdmin, async (req, res) => {
   try {
-    const [data, catalogs] = await Promise.all([dashboardData(req.query), catalogAdminData()]);
+    const [data, catalogs] = await Promise.all([dashboardData(req.query), catalogAdminData(req.query)]);
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     res.setHeader('Pragma', 'no-cache');
     res.setHeader('Expires', '0');

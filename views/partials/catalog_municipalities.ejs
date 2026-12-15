@@ -8,7 +8,12 @@
     <button class="primary" type="submit">Guardar municipio</button>
   </form>
   <div class="card table-card">
-    <div class="table-tools"><input class="catalog-search" placeholder="Buscar municipio o estado…"></div>
+    <div class="table-tools filter-tools">
+      <label>Estado</label>
+      <select name="state_id" class="catalog-filter" data-catalog="municipalities">
+        <option value="">Todos los estados</option><% for(const s of catalogs.states){if(s.active){%><option value="<%= s.id %>"<%= filters.state_id === s.id ? ' selected' : '' %>> <%= s.name %></option><%}}%></select>
+      <input class="catalog-search" placeholder="Buscar municipio o estado…">
+      <button type="button" class="primary apply-catalog-filters">Aplicar filtros</button></div>
     <div class="table-wrap"><table class="catalog-table">
       <thead><tr><th>Estado</th><th>Municipio</th><th>Estatus</th><th></th></tr></thead>
       <tbody><% for(const r of catalogs.municipalities){ %><tr data-search="<%= r.state_name %> <%= r.name %>">

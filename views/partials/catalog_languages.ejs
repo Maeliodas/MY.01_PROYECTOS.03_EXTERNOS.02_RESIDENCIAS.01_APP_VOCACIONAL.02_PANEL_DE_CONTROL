@@ -8,7 +8,12 @@
     <button class="primary" type="submit">Guardar</button>
   </form>
   <div class="card table-card">
-    <div class="table-tools"><input class="catalog-search" placeholder="Buscar lengua o idioma…"></div>
+    <div class="table-tools filter-tools">
+      <label>Tipo</label>
+      <select name="kind" class="catalog-filter" data-catalog="languages">
+        <option value="">Todos</option><option value="lengua"<%= filters.kind === 'lengua' ? ' selected' : '' %>>Lengua originaria</option><option value="idioma"<%= filters.kind === 'idioma' ? ' selected' : '' %>>Idioma</option></select>
+      <input class="catalog-search" placeholder="Buscar lengua o idioma…">
+      <button type="button" class="primary apply-catalog-filters">Aplicar filtros</button></div>
     <div class="table-wrap"><table class="catalog-table">
       <thead><tr><th>Tipo</th><th>Nombre</th><th>Estatus</th><th></th></tr></thead>
       <tbody><% for(const r of catalogs.languages){ %><tr data-search="<%= r.kind %> <%= r.name %>">

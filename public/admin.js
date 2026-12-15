@@ -635,10 +635,10 @@ function catalogPanelType(type) {
 }
 
 // ─── Refrescar solo el panel de un catálogo sin recargar la página ────────
-async function refreshCatalogPanel(type) {
+async function refreshCatalogPanel(type, queryParams = '') {
   const panelType = catalogPanelType(type);
   try {
-    const res = await fetch('/', {
+    const res = await fetch(`/?${queryParams}`, {
       credentials: 'same-origin',
       cache: 'no-store',
       headers: { Accept: 'text/html' },
@@ -663,6 +663,46 @@ async function refreshCatalogPanel(type) {
     alert('No se pudo actualizar el catálogo automáticamente.');
   }
 }
+
+// Filtros de catálogos (delegación en documento).
+// Al cambiar el estado en Escuelas se filtran las opciones de Municipio al instante;
+// el filtrado de la tabla se aplica solo al hacer clic en "Aplicar filtros".
+document.addEventListener('change', (event) => {
+  const select = event.target.closest('.catalog-filter');
+  if (!select) return;
+
+  if (select.dataset.catalog === 'schools' && select.name === 'state_id') {
+    const municipalitySelect = document.querySelector('.catalog-filter[data-catalog="schools"][name="municipality_id"]');
+    if (!municipalitySelect) return;
+    municipalitySelect.value = '';
+    const value = select.value;
+    municipalitySelect.querySelectorAll('option').forEach((option) => {
+      if (option.value === '') {
+        option.hidden = false;
+      } else {
+        const stateId = option.dataset.state;
+        option.hidden = Boolean(value && stateId && stateId !== value);
+      }
+    });
+  }
+});
+
+// Aplicar filtros: se arman los parámetros solo desde los selects del panel actual.
+document.addEventListener('click', (event) => {
+  const btn = event.target.closest('.apply-catalog-filters');
+  if (!btn) return;
+
+  const panel = btn.closest('.catalog-panel') || btn.closest('.crud-grid');
+  const firstSelect = panel?.querySelector('.catalog-filter');
+  const type = firstSelect?.dataset.catalog;
+  if (!panel || !type) return;
+
+  const params = new URLSearchParams();
+  panel.querySelectorAll('.catalog-filter').forEach((el) => {
+    if (el.value) params.set(el.name, el.value);
+  });
+  refreshCatalogPanel(type, params.toString());
+});
 
 // Socket.IO — tiempo real completo + polling de respaldo
 (function initRealtime() {

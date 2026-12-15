@@ -7,7 +7,88 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.4-17 (actual)
+## 1.3.5-3 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **5**, revisión **3**.
+Diseño de filtros de catálogos alineado al card de CRUD: los bloques de filtro dentro de las tarjetas de tabla ahora usan el mismo patrón visual que el formulario de agregar (relleno de 18px, interlineado de 11px entre elementos, etiquetas y campos con los mismos bordes, radios y foco). Se verificó el refresco del CRUD contra el servidor activo: crear, editar y dar de baja un estado temporal se reflejó en el panel, la pregunta de departamento se guardó correctamente y el filtro solo-municipio devolvió exactamente las escuelas de ese municipio; el registro temporal fue eliminado al finalizar la prueba.
+
+### Cambios de esta versión
+
+**Estilos frontend**
+- `public/styles.css`: agrega el bloque `.filter-tools` (flex en columna, `gap: 11px`, `padding: 18px`) con el mismo estilo de `label`, `select` e `input` que `.crud-form` (borde `#C9D3E0`, radio 8px, foco `#6d927c`); los campos del filtro ocupan todo el ancho sin el tope de 360px de `.table-tools input`.
+
+**Vistas (frontend)**
+- `views/partials/catalog_schools.ejs`, `catalog_municipalities.ejs` y `catalog_languages.ejs`: el contenedor de filtros lleva las clases `table-tools filter-tools`; se quita el estilo en línea del botón «Aplicar filtros».
+
+**Servidor**
+- `src/server.js`: `panelVersion` actualizada a `1.3.5-3`.
+
+---
+
+## 1.3.5-2 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **5**, revisión **2**.
+Corrección del filtrado de catálogos en el front-end: los parámetros se construyen solo desde los selects del panel actual al hacer clic en «Aplicar filtros» (sin variables globales mezcladas entre pestañas), el botón usa la clase `apply-catalog-filters` en Municipios, Escuelas y Lenguas, y las opciones de municipio del filtro de escuelas llevan `data-state` para ocultar las de otros estados al elegir un estado. Al limpiar el estado vuelven a mostrarse todos los municipios.
+
+### Cambios de esta versión
+
+**Frontend**
+- `public/admin.js`: se elimina `pendingFilterParams` global; al aplicar filtros se leen los `.catalog-filter` del panel actual y se envían con `refreshCatalogPanel(type, params)`. El cambio de estado en Escuelas limpia el municipio visible y oculta/muestra opciones según `data-state`, mostrando todas al quitar el estado.
+- `views/partials/catalog_schools.ejs`: las opciones del filtro de municipio llevan `data-state="<%= m.state_id %>"`; el botón pasa de `id="apply-filters"` a la clase `apply-catalog-filters`.
+- `views/partials/catalog_municipalities.ejs` y `views/partials/catalog_languages.ejs`: botón «Aplicar filtros» con la clase `apply-catalog-filters`.
+
+---
+
+## 1.3.5-1 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **5**, revisión **1**.
+Restauración del orden del panel de escuelas: el bloque de filtros ahora se encuentra dentro de la tabla de escuelas (junto al buscador), y el formulario de agregar escuela se encuentra debajo de la tabla, al igual que en los catálogos de municipios y lenguas/idiomas. Se mantiene el estilo del filtro-panel con ancho máximo de 340px y no se expande al ancho completo como la tabla de escuelas.
+
+### Cambios de esta versión
+
+**Vistas (frontend)**
+- `views/partials/catalog_schools.ejs`: reordena los bloques del panel de escuelas: primero el formulario de agregar escuela (crud-form), luego la tabla de escuelas con el bloque de filtros incluido dentro (table-card), eliminando el bloque de filtro separado que estaba por encima de la tabla.
+
+---
+
+## 1.3.5 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **5**, revisión **20**.
+Ajuste de tamaño y alineación del bloque de filtros de catálogos: el panel de filtros ahora tiene un ancho máximo reducido (máx. 340px) y no se expande al ancho completo como la tabla de datos, manteniendo una distribución visual equilibrada. Se agregaron estilos CSS específicos para el filtro-panel y sus elementos select/inputs para que el panel de filtros tenga dimensiones propias y no invada el ancho del catálogo.
+
+### Cambios de esta versión
+
+**Estilos frontend**
+- `public/styles.css`: agrega estilos para `.filter-panel` con `max-width: 340px`, `flex-direction: column`, `gap: 12px`; y `.filter-panel .table-tools` con `display:flex`, `flex-wrap:wrap`, `gap:16px`, `align-items:end`; los `select` e `input` dentro del bloque de filtros tienen `width:100%`, fuente 13px, borde `#C9D3E0`, borde-radius 8px, padding 10px 11px, y borde de enfoque `#6d927c` con sombra sutil; media query `@media (max-width: 800px)` ajusta el `.filter-panel .table-tools` a `grid-template-columns:repeat(2,minmax(160px,1fr))`.
+
+**Vistas (frontend)**
+- `views/partials/catalog_schools.ejs`: reordena los bloques del panel de escuelas: primero el bloque de filtros (filtro-panel), luego la tabla de escuelas (table-card), y al final el formulario de agregar escuela (crud-form).
+- `views/partials/catalog_municipalities.ejs`: select de Estado para filtrar municipios.
+- `views/partials/catalog_languages.ejs`: select de Tipo (lengua/idioma) para filtrar.
+
+---
+
+## 1.3.4-21 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **4**, revisión **21**.
+Ajuste de tamaño del filtro de catálogos: el bloque de filtros ahora tiene un ancho máximo reducido (máx. 340px) y no se expande al ancho completo como la tabla de escuelas, manteniendo una distribución visual equilibrada similar al formulario de agregar escuela. Se agregaron estilos CSS específicos para el filtro-panel y sus elementos select/inputs para que el panel de filtros tenga dimensiones propias y no invada el ancho del catálogo.
+
+### Cambios de esta versión
+
+**Estilos frontend**
+- `public/styles.css`: agrega estilos para `.filter-panel` con `max-width: 340px`, `flex-direction: column`, `gap: 12px`; y `.filter-panel .table-tools` con `display:flex`, `flex-wrap:wrap`, `gap:16px`, `align-items:end`; los `select` e `input` dentro del bloque de filtros tienen `width:100%`, fuente 13px, borde `#C9D3E0`, borde-radius 8px, padding 10px 11px, y borde de enfoque `#6d927c` con sombra sutil; media query `@media (max-width: 800px)` ajusta el `.filter-panel .table-tools` a `grid-template-columns:repeat(2,minmax(160px,1fr))`.
+
+**Vistas (frontend)**
+- `views/partials/catalog_schools.ejs`: reordena los bloques del panel de escuelas: primero el bloque de filtros (filtro-panel), luego la tabla de escuelas (table-card), y al final el formulario de agregar escuela (crud-form).
+- `views/partials/catalog_municipalities.ejs`: select de Estado para filtrar municipios.
+- `views/partials/catalog_languages.ejs`: select de Tipo (lengua/idioma) para filtrar.
+
+**Servidor**
+- `src/server.js`: `catalogAdminData(query)` acepta parámetros `state_id`, `municipality_id`, `kind` y los aplica en las consultas SQL correspondientes; `app.get('/')` pasa `req.query` a `catalogAdminData(req.query)`; `panelVersion` actualizada a `1.3.4-18`.
+
+---
+
+## 1.3.4-17 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **4**, revisión **17**.
 Limpieza de las 30 sentencias INSERT en `sql/schema.sql` para eliminar el campo `position` de cada inserción de preguntas, completando la eliminación del campo "orden" del esquema de base de datos.
