@@ -105,3 +105,60 @@
 .filter-tools label{font-size:11px;font-weight:650;color:#6B8CAE;display:flex;flex-direction:column;gap:6px}
 .filter-tools select,.filter-tools input{width:100%;max-width:none;font:inherit;font-size:13px;color:var(--ink);background:#fff;border:1px solid #C9D3E0;border-radius:8px;padding:10px 11px;outline:none}
 .filter-tools select:focus,.filter-tools input:focus{border-color:#6d927c;box-shadow:0 0 0 3px rgba(91,127,175,.09)}
+
+/* Filtros de Resultados: casillas en fila, misma caja que select/fecha (el label global es columna) */
+.check-filter{flex-direction:row;align-items:center;gap:8px;min-height:42px;padding:10px 11px;background:#fff;border:1px solid var(--line);border-radius:8px;color:var(--ink);font-size:12px;line-height:1.3;cursor:pointer}
+.check-filter:hover{border-color:#6d927c}
+.check-filter:focus-within{border-color:#6d927c;box-shadow:0 0 0 3px rgba(91,127,175,.09)}
+.check-filter input[type="checkbox"]{width:16px;height:16px;flex:none;padding:0;margin:0;accent-color:var(--blue);cursor:pointer}
+
+/* Desplegables: flecha propia; la nativa (appearance:auto) se ve cuadrada y ajena al diseño */
+select,.filter-panel .table-tools select,.filter-tools select{-webkit-appearance:none;appearance:none;padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%231B396A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:12px 8px;cursor:pointer}
+select:hover{border-color:var(--muted)}
+select:disabled{opacity:.55;cursor:not-allowed}
+select option{background:#fff;color:var(--ink)}
+select option:checked{background:var(--blue);color:#fff}
+
+/* Lista abierta redondeada donde el navegador permite estilizar el popup (Chromium/Edge/Safari);
+   en el resto se conserva la lista nativa, porque el popup lo dibuja el navegador y no hereda el radio del campo */
+@supports (appearance: base-select){
+  select,.filter-panel .table-tools select,.filter-tools select{appearance:base-select;background-image:none;padding-right:30px}
+  select::picker(select){appearance:base-select;width:anchor-size(width);background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 32px rgba(27,57,106,.20);padding:6px;margin-top:5px}
+  select option{padding:8px 10px;border-radius:8px;font-size:13px;font-weight:400}
+  select option:hover:not(:checked){background:#EEF2F7}
+  select option:checked{background:var(--blue);color:#fff}
+  select option::checkmark{color:inherit}
+  select::picker-icon{content:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%231B396A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");color:var(--blue);transition:transform .18s ease}
+  select:open::picker-icon{transform:rotate(180deg)}
+}
+
+/* Selector de fecha propio (Resultados): el calendario nativo lo dibuja el navegador, cuadrado y sin CSS posible */
+/* El popup debe tapar las tarjetas siguientes: sus animaciones crean contextos propios y sin esto se pintan encima */
+#filterForm{position:relative;z-index:70}
+.date-picker{position:relative;display:block}
+.date-button{width:100%;height:42px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 11px;background:#fff;border:1px solid var(--line);border-radius:8px;color:var(--ink);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.date-button:hover{border-color:var(--muted)}
+.date-button:focus-visible{border-color:#6d927c;box-shadow:0 0 0 3px rgba(91,127,175,.09);outline:none}
+.date-button svg{flex:none;color:var(--muted)}
+.date-button.is-placeholder .date-button-text{color:var(--muted)}
+.date-value{display:none!important}
+.date-popup{position:absolute;top:calc(100% + 6px);left:0;z-index:60;width:min(302px,90vw);background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px rgba(27,57,106,.22);padding:14px}
+.date-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.date-head strong{font-size:13px;color:var(--ink)}
+.date-head strong::first-letter{text-transform:uppercase}
+.date-nav{width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:var(--blue);font-size:20px;line-height:1;cursor:pointer}
+.date-nav:hover{background:#EEF2F7}
+.date-weekdays,.date-days{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.date-weekdays span{text-align:center;font-size:10px;font-weight:750;color:var(--muted);padding:4px 0}
+.date-day{height:36px;border:0;border-radius:9px;background:transparent;color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.date-day:hover{background:#EEF2F7}
+.date-day.is-outside{color:#B7C6D9}
+.date-day.is-today{background:#EEF2F7;color:var(--blue);font-weight:750}
+.date-day.is-selected{background:var(--blue);color:#fff;font-weight:750}
+.date-foot{display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px solid #E9EDF3}
+.date-clear,.date-today-btn{border:0;background:transparent;font:inherit;font-size:12px;font-weight:700;cursor:pointer;padding:6px 8px;border-radius:8px}
+.date-clear{color:var(--muted)}
+.date-clear:hover{background:#EEF2F7;color:var(--ink)}
+.date-today-btn{color:var(--blue)}
+.date-today-btn:hover{background:#EEF2F7}
+@media(max-width:520px){.date-popup{left:auto;right:0}}

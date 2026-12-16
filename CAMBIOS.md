@@ -7,7 +7,124 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.6-3 (actual)
+## 1.3.6-11 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **11**.
+Corrección del calendario de Desde/Hasta en la página real: las tarjetas de KPIs y gráficas se pintaban sobre el popup (sus animaciones `card-in` crean contextos de apilamiento propios y van después del formulario en el DOM, así que el `z-index:60` del popup no bastaba). El formulario de filtros ahora tiene `position:relative` y `z-index:70`, por debajo del modal de confirmación (10000), y el popup tapa correctamente las secciones siguientes.
+
+### Cambios de esta versión
+
+**Frontend**
+- `public/styles.css`: `#filterForm{position:relative;z-index:70}` para que el calendario abierto quede por encima de KPIs y gráficas.
+
+---
+
+## 1.3.6-10 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **10**.
+Calendario propio para los filtros Desde/Hasta de Resultados: el calendario abierto de `<input type="date">` lo dibuja el navegador (cuadrado, estilo del sistema) y ningún CSS puede redondearlo, a diferencia del popup de `select`. Ahora despliega una tarjeta redondeada con el diseño del panel (semana desde lunes, hoy en fondo suave, seleccionado en azul institucional, días fuera del mes atenuados, Borrar/Hoy y navegación por meses), con manejo de teclado (Esc) y cierre al clicar fuera. El botón muestra la fecha en formato local (`15 dic 2026`) y el valor sigue viajando en un `input[type=date]` oculto con formato ISO, así que `FormData`, los filtros AJAX y el enlace del PDF no cambian. «Hoy» selecciona la fecha actual; «Limpiar filtros» también restablece el texto del botón.
+
+### Cambios de esta versión
+
+**Frontend**
+- `views/dashboard.ejs`: Desde/Hasta usan `.date-picker` (botón con icono de calendario + input oculto ISO + popup), con el valor inicial ya formateado desde el servidor.
+- `public/admin.js`: `initDatePickers()` genera el calendario (42 días), navega meses, selecciona/borra/hoy, sincroniza el botón y dispara `change` para el enlace del PDF; «Limpiar filtros» restablece botón y popup.
+- `public/styles.css`: estilos `.date-*` (caja del botón igual que `select`, popup con radio/sombra, días, cabecera y pie).
+
+---
+
+## 1.3.6-9 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **9**.
+La lista ya abierta de los desplegables ahora también sigue el diseño (antes el popup nativo se veía cuadrado, sin heredar el radio del campo): con `appearance: base-select` y `::picker(select)` el popup es una tarjeta blanca redondeada (radio 12 px, borde y sombra suaves), del mismo ancho que el campo, opciones con hover azul muy claro y la marcada en azul institucional con su palomita; la flecha gira al abrir. Es mejora progresiva: donde el navegador no soporta `base-select` (p. ej. Firefox), se conserva la lista nativa actual, porque ese popup lo dibuja el navegador y ningún CSS clásico puede redondearlo sin rehacer el componente en JS.
+
+### Cambios de esta versión
+
+**Frontend**
+- `public/styles.css`: bloque `@supports (appearance: base-select)` para `select`, `.filter-panel` y `.filter-tools`: `::picker(select)` con radio/sombra/padding, `option` con radio y peso 400, `option:checked` azul institucional, `option::checkmark` heredado y `::picker-icon` con el chevró SVG que rota 180° al abrir (`:open`).
+
+---
+
+## 1.3.6-8 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **8**.
+Diseño propio para los desplegables (`select`): se retira la flecha nativa, cuadrada y ajena al resto de la interfaz (`appearance:none`), y en su lugar se dibuja un chevró SVG en azul institucional con espacio reservado a la derecha para que no tape el texto. Aplica a todos los desplegables del panel (filtros de Resultados, filtros y formularios de catálogos) con una sola regla. La lista abierta sigue siendo la del sistema operativo; lo que el navegador deja personalizar es la flecha, el campo cerrado y el fondo/texto de las opciones.
+
+### Cambios de esta versión
+
+**Frontend**
+- `public/styles.css`: nueva regla global para `select` (incluidas las variantes de `.filter-panel` y `.filter-tools`, que definen su propia caja): flecha SVG propia, `padding-right` de 34 px, hover con borde `--muted`, estado deshabilitado atenuado y opción marcada en azul institucional.
+
+---
+
+## 1.3.6-7 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **7**.
+Diseño coherente de las casillas de calidad en Resultados: antes el cuadro quedaba en un renglón y el texto en otro, porque el `label` global es columna y el `input` heredaba el estilo de campo. Ahora van en fila dentro de una caja con la misma altura, fondo y borde que los `select` y las fechas.
+
+### Cambios de esta versión
+
+**Frontend**
+- `views/dashboard.ejs`: las casillas «Solo primer test por perfil local» y «Excluir perfiles planos» usan la clase `check-filter`, con el texto dentro de un `<span>` y sin estilo en línea.
+- `public/styles.css`: nueva regla `.check-filter` (fila, centrada, caja blanca con borde) y reposición del cuadro a 16 px con `accent-color` institucional.
+
+---
+
+## 1.3.6-6 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **6**.
+Filtros analíticos de calidad solo en el panel (sin tocar la app móvil ni el esquema): casillas opcionales «Solo primer test por perfil local» y «Excluir perfiles planos» en Resultados, conteo de perfiles locales distintos y de planos bajo el KPI de evaluaciones, y nota de calidad en la sección 2 del PDF. Los datos crudos se conservan; el filtrado solo afecta a los conteos mostrados.
+
+### Cambios de esta versión
+
+**Servidor**
+- `src/services/dashboardData.js`: `first_only` conserva solo la primera evaluación de cada `local_profile_id` (los envíos sin ese identificador se conservan) y `exclude_flat` excluye las evaluaciones con los seis puntajes iguales; el total ahora incluye `distinct_profiles` y `flat_count`.
+
+**Reporte PDF**
+- `src/server.js`: la sección 2 agrega una nota con los perfiles locales distintos y los planos del conjunto filtrado.
+
+**Frontend**
+- `views/dashboard.ejs`: casillas «Solo primer test por perfil local» y «Excluir perfiles planos» en los filtros de Resultados; la nota del KPI muestra perfiles locales y planos.
+- `public/admin.js`: `updateKpis()` actualiza esa nota; «Limpiar filtros» también desmarca las casillas.
+
+---
+
+## 1.3.6-5 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **5**.
+Corrección del registro huérfano al aprobar sugerencias de escuela duplicadas: si la escuela ya existe en el municipio, se reutiliza su ID en vez del ID recién generado (que el `INSERT` nunca creaba por la llave única municipio+nombre). La ingesta de evaluaciones también reutiliza la escuela existente cuando llega como pendiente, sin crear otra sugerencia. Se reparó el estudiante afectado (`escuela_prueba_004` → `escuela_prueba_003`).
+
+### Cambios de esta versión
+
+**Servidor**
+- `src/server.js` (aprobación de sugerencias): antes de insertar la escuela se busca una existente por municipio + nombre (`LOWER`); si existe se reutiliza su ID y se reactiva, y los estudiantes ligados se actualizan a ese ID.
+- `src/server.js` (ingesta `POST /api/evaluations`): si la escuela pendiente ya existe en el catálogo se usa su `school_id` directamente y no se crea una nueva sugerencia.
+
+**Datos (reparación única)**
+- `students`: el registro con `school_id = 'escuela_prueba_004'` (inexistente) se reasignó a la escuela existente `escuela_prueba_003` del mismo municipio.
+
+---
+
+## 1.3.6-4 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **4**.
+Endurecimiento sin tocar rutas, consultas ni el contenido del reporte: arranque fail-closed en producción, cookie de sesión `Secure` solo por HTTPS, el PDF cede el event loop mientras dibuja la tabla extensa y los handlers delegados del panel se registran una sola vez.
+
+### Cambios de esta versión
+
+**Seguridad / configuración**
+- `src/config.js`: con `NODE_ENV=production` el arranque exige `API_INGEST_KEY`, `ADMIN_USER`, `ADMIN_PASSWORD` y `ADMIN_SESSION_SECRET`; si falta alguna, el error nombra las faltantes y el proceso no arranca. Sin esto, bastaba que faltara una variable del `.env` para que el panel y la API arrancaran abiertos (pass-through en `auth.js`). En desarrollo local se conserva el comportamiento permisivo. Verificado: sin variables bloquea el arranque; con variables carga la versión `1.3.6-4`.
+- `src/server.js` (login/logout): la cookie de sesión lleva `Secure` solo cuando la petición llega por HTTPS (`req.secure` con `trust proxy` tras ngrok/Nginx); por HTTP local la cookie sigue usable. Verificado con peticiones reales: login HTTP sin `Secure`, login con `X-Forwarded-Proto: https` con `Secure`, dashboard 200.
+
+**Reporte PDF**
+- `src/server.js`: la tabla de evaluaciones cede el event loop (`setImmediate`) cada 25 filas para que Socket.IO y el resto de peticiones no se congelen mientras se dibuja. Verificado contra el PDF de la versión anterior: mismas 8 páginas y mismo texto, salvo folio y hora de emisión. Nota preexistente: dos carreras empatadas en la gráfica pueden alternar orden entre generaciones porque su consulta ordena solo por conteo (`ORDER BY value DESC`, sin desempate).
+
+**Panel (frontend)**
+- `public/admin.js`: guardas de un solo registro en `bindSuggestionButtons()` y `rebindCatalogUi()`. Antes cada refresco apilaba otro listener delegado en `document` y las acciones (confirmar, guardar, refrescar) se disparaban en duplicado.
+
+---
+
+## 1.3.6-3 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **3**.
 Configuración segura de ngrok para exponer el panel por HTTPS: el authtoken vive solo en la configuración local de ngrok del usuario (`~/.config/ngrok/ngrok.yml`, permisos 600) y se quitó del `residen.yml` versionado, que conserva únicamente la definición del túnel `residencias` hacia `127.0.0.1:8080`. Se corrigió el `.gitignore` (`.yml` no ignoraba nada; ahora ignora `residen.yml`) para que un token nunca vuelva a entrar al repositorio. El túnel se levanta con ambas configuraciones y se verificó respondiendo `/health` y `/login` por la URL pública.

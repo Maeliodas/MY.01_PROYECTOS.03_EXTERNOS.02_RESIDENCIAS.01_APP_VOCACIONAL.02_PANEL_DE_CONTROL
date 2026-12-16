@@ -175,22 +175,33 @@ app.post('/api/evaluations', requireApiKey, async (req, res) => {
       return res.status(200).json({ ok: true, duplicated: true });
     }
     let schoolSuggestionId = null;
-    if (!student.school_id && student.pending_school?.name && student.pending_school?.municipality_id) {
-      await connection.execute(
-        `INSERT INTO catalog_suggestions(kind,name,municipality_id,status) VALUES('escuela',?,?,'pending')
-         ON DUPLICATE KEY UPDATE id=LAST_INSERT_ID(id)`,
-        [normalizeDisplayName(student.pending_school.name), student.pending_school.municipality_id],
+    let resolvedSchoolId = student.school_id ?? null;
+    if (!resolvedSchoolId && student.pending_school?.name && student.pending_school?.municipality_id) {
+      const pendingSchoolName = normalizeDisplayName(student.pending_school.name);
+      const [[existingSchool]] = await connection.query(
+        'SELECT id FROM schools WHERE municipality_id = ? AND LOWER(name) = LOWER(?) LIMIT 1',
+        [student.pending_school.municipality_id, pendingSchoolName],
       );
-      const [suggestionRows] = await connection.execute(
-        `SELECT id FROM catalog_suggestions WHERE kind='escuela' AND LOWER(name)=LOWER(?) AND municipality_id=? AND status='pending' LIMIT 1`,
-        [normalizeDisplayName(student.pending_school.name), student.pending_school.municipality_id],
-      );
-      schoolSuggestionId = suggestionRows[0]?.id ?? null;
+      if (existingSchool) {
+        // La escuela ya está en el catálogo (p. ej. sugerencia aprobada y la app aún no sincronizada): reutilizarla, sin crear otra sugerencia.
+        resolvedSchoolId = existingSchool.id;
+      } else {
+        await connection.execute(
+          `INSERT INTO catalog_suggestions(kind,name,municipality_id,status) VALUES('escuela',?,?,'pending')
+           ON DUPLICATE KEY UPDATE id=LAST_INSERT_ID(id)`,
+          [pendingSchoolName, student.pending_school.municipality_id],
+        );
+        const [suggestionRows] = await connection.execute(
+          `SELECT id FROM catalog_suggestions WHERE kind='escuela' AND LOWER(name)=LOWER(?) AND municipality_id=? AND status='pending' LIMIT 1`,
+          [pendingSchoolName, student.pending_school.municipality_id],
+        );
+        schoolSuggestionId = suggestionRows[0]?.id ?? null;
+      }
     }
     const [studentInsert] = await connection.execute(
       `INSERT INTO students (local_profile_id,name,age,gender,school_id,school_suggestion_id,state_id,municipality_id)
        VALUES (?,?,?,?,?,?,?,?)`,
-      [student.local_profile_id ?? null, student.name, Number(student.age), student.gender ?? null, student.school_id ?? null, schoolSuggestionId, student.state_id ?? null, student.municipality_id ?? null],
+      [student.local_profile_id ?? null, student.name, Number(student.age), student.gender ?? null, resolvedSchoolId, schoolSuggestionId, student.state_id ?? null, student.municipality_id ?? null],
     );
     for (const name of Array.isArray(student.languages) ? student.languages : []) {
       await connection.execute('INSERT INTO student_languages (student_id, kind, name) VALUES (?, ?, ?)', [studentInsert.insertId, 'lengua', String(name)]);
@@ -274,11 +285,15 @@ app.post('/login', (req, res) => {
     return res.status(401).render('login', { error: 'Usuario o contraseña incorrectos.' });
   }
   clearFailedLogins(req.ip);
-  res.setHeader('Set-Cookie', `app_vocacional_admin=${encodeURIComponent(sessionToken())}; HttpOnly; SameSite=Lax; Path=/; Max-Age=28800`);
+  // Secure solo cuando la petición llega por HTTPS (req.secure respeta
+  // `trust proxy` tras ngrok/Nginx); por HTTP local la cookie sigue usable.
+  const secureFlag = req.secure ? '; Secure' : '';
+  res.setHeader('Set-Cookie', `app_vocacional_admin=${encodeURIComponent(sessionToken())}; HttpOnly; SameSite=Lax; Path=/; Max-Age=28800${secureFlag}`);
   res.redirect('/');
 });
-app.post('/logout', (_req, res) => {
-  res.setHeader('Set-Cookie', 'app_vocacional_admin=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0');
+app.post('/logout', (req, res) => {
+  const secureFlag = req.secure ? '; Secure' : '';
+  res.setHeader('Set-Cookie', `app_vocacional_admin=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secureFlag}`);
   res.redirect('/login');
 });
 
@@ -478,11 +493,22 @@ app.post('/api/admin/suggestions/:id/:action', requireAdmin, async (req, res) =>
     if (action === 'approve') {
       const id = `${item.kind}_${slug(item.name)}_${String(item.id).padStart(3,'0')}`.slice(0,80);
       if (item.kind === 'escuela') {
-        await connection.execute(
-          'INSERT INTO schools(id,name,municipality_id,active) VALUES(?,?,?,1) ON DUPLICATE KEY UPDATE active=1',
-          [id, item.name, item.municipality_id],
+        // Si la escuela ya existe (sugerencia duplicada aprobada antes), reutilizar su ID:
+        // un INSERT con ON DUPLICATE KEY no crea la fila nueva y el ID generado quedaría huérfano.
+        const [existingSchools] = await connection.execute(
+          'SELECT id FROM schools WHERE municipality_id = ? AND LOWER(name) = LOWER(?) LIMIT 1',
+          [item.municipality_id, item.name],
         );
-        await connection.execute('UPDATE students SET school_id=?, school_suggestion_id=NULL WHERE school_suggestion_id=?', [id, item.id]);
+        const schoolId = existingSchools[0]?.id ?? id;
+        if (existingSchools.length) {
+          await connection.execute('UPDATE schools SET active = 1 WHERE id = ?', [schoolId]);
+        } else {
+          await connection.execute(
+            'INSERT INTO schools(id,name,municipality_id,active) VALUES(?,?,?,1)',
+            [schoolId, item.name, item.municipality_id],
+          );
+        }
+        await connection.execute('UPDATE students SET school_id=?, school_suggestion_id=NULL WHERE school_suggestion_id=?', [schoolId, item.id]);
       } else {
         await connection.execute(
           'INSERT INTO languages(id,name,kind,active) VALUES(?,?,?,1) ON DUPLICATE KEY UPDATE active=1',
@@ -958,8 +984,11 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
     );
 
     newSection('2. Indicadores generales');
+    const qualityNote = data.totals
+      ? ` En el conjunto filtrado se registraron ${data.totals.distinct_profiles ?? '—'} perfiles locales distintos y ${data.totals.flat_count ?? '—'} evaluaciones con puntajes iguales en las seis dimensiones (perfil plano, sin interacción con los sliders).`
+      : '';
     formalParagraph(
-      'A continuación se resumen los indicadores principales derivados del conjunto de evaluaciones que cumplen los filtros indicados. La afinidad media expresa el promedio del porcentaje de coincidencia entre el perfil RIASEC del estudiante y la carrera recomendada en primer lugar.',
+      'A continuación se resumen los indicadores principales derivados del conjunto de evaluaciones que cumplen los filtros indicados. La afinidad media expresa el promedio del porcentaje de coincidencia entre el perfil RIASEC del estudiante y la carrera recomendada en primer lugar.' + qualityNote,
     );
     kpiRow(data.totals ?? {});
 
@@ -1054,7 +1083,14 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
       drawTableHeader();
 
       doc.font('Noto').fontSize(7).fillColor(INK);
-      for (const row of evalRows) {
+      for (let rowIndex = 0; rowIndex < evalRows.length; rowIndex++) {
+        const row = evalRows[rowIndex];
+        // Ceder el event loop cada 25 filas: Socket.IO y el resto de
+        // peticiones no se congelan mientras se dibuja la tabla extensa.
+        // El orden y el contenido del PDF no cambian.
+        if (rowIndex > 0 && rowIndex % 25 === 0) {
+          await new Promise((resolve) => setImmediate(resolve));
+        }
         const fecha = row.completed_at
           ? new Date(row.completed_at).toLocaleDateString('es-MX')
           : '—';

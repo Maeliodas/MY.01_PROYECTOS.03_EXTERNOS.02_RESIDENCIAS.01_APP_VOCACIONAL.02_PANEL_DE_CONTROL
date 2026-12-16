@@ -255,6 +255,10 @@ document.querySelectorAll('.delete-record').forEach(button => {
 });
 
 function bindSuggestionButtons(root = document) {
+  // Delegación en documento: se registra una sola vez aunque la función se
+  // invoque tras cada refresco del panel (evita confirmaciones duplicadas).
+  if (window.__suggestionButtonsBound) return;
+  window.__suggestionButtonsBound = true;
   // Delegación en documento para botones de sugerencias (aprobar / rechazar).
   document.addEventListener('click', async (event) => {
     const btn = event.target.closest('[data-suggestion]');
@@ -461,6 +465,12 @@ function updateKpis(totals) {
   const t = totals || {};
   const el = (id) => document.getElementById(id);
   if (el('kpiEvaluations')) el('kpiEvaluations').textContent = t.total_evaluations ?? 0;
+  if (el('kpiEvaluationsNote')) {
+    const parts = ['según filtros actuales'];
+    if (t.distinct_profiles != null) parts.push(`${t.distinct_profiles} perfiles locales`);
+    if (t.flat_count != null) parts.push(`${t.flat_count} planos`);
+    el('kpiEvaluationsNote').textContent = parts.join(' · ');
+  }
   if (el('kpiSchools')) el('kpiSchools').textContent = t.schools ?? 0;
   if (el('kpiProfiles')) el('kpiProfiles').textContent = t.profiles ?? 0;
   if (el('kpiAffinity')) {
@@ -519,6 +529,109 @@ async function refreshDashboard(silent = false) {
   }
 }
 
+// Selector de fecha propio: el calendario de <input type="date"> lo dibuja el
+// navegador (cuadrado, sin CSS posible). Se conserva un input date oculto con el
+// valor ISO para no tocar FormData, los filtros ni el enlace del PDF.
+function isoFromDate(d) {
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+function dateFromIso(v) {
+  if (!v) return null;
+  const [y, m, d] = v.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+function initDatePickers() {
+  document.querySelectorAll('.date-picker').forEach((root) => {
+    if (root.dataset.datePickerInit) return;
+    root.dataset.datePickerInit = '1';
+    const button = root.querySelector('.date-button');
+    const buttonText = root.querySelector('.date-button-text');
+    const valueInput = root.querySelector('.date-value');
+    const popup = root.querySelector('.date-popup');
+    if (!button || !buttonText || !valueInput || !popup) return;
+    let view = dateFromIso(valueInput.value) || new Date();
+    view.setDate(1);
+
+    const syncButton = () => {
+      const selected = dateFromIso(valueInput.value);
+      buttonText.textContent = selected
+        ? selected.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' })
+        : 'dd/mm/aaaa';
+      button.classList.toggle('is-placeholder', !selected);
+    };
+    const close = () => {
+      popup.hidden = true;
+      button.setAttribute('aria-expanded', 'false');
+    };
+    const render = () => {
+      const y = view.getFullYear();
+      const m = view.getMonth();
+      const title = view.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' });
+      const first = new Date(y, m, 1);
+      const start = new Date(y, m, 1 - ((first.getDay() + 6) % 7));
+      const selectedIso = valueInput.value;
+      const todayIso = isoFromDate(new Date());
+      let days = '';
+      for (let i = 0; i < 42; i++) {
+        const day = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+        const iso = isoFromDate(day);
+        const cls = ['date-day', day.getMonth() !== m ? 'is-outside' : '', iso === todayIso ? 'is-today' : '', iso === selectedIso ? 'is-selected' : ''].filter(Boolean).join(' ');
+        days += `<button type="button" class="${cls}" data-date="${iso}">${day.getDate()}</button>`;
+      }
+      popup.innerHTML = `
+        <div class="date-head">
+          <button type="button" class="date-nav" data-action="prev" aria-label="Mes anterior">&#8249;</button>
+          <strong>${title}</strong>
+          <button type="button" class="date-nav" data-action="next" aria-label="Mes siguiente">&#8250;</button>
+        </div>
+        <div class="date-weekdays"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+        <div class="date-days">${days}</div>
+        <div class="date-foot">
+          <button type="button" class="date-clear" data-action="clear">Borrar</button>
+          <button type="button" class="date-today-btn" data-action="today">Hoy</button>
+        </div>`;
+    };
+    const open = () => {
+      document.querySelectorAll('.date-popup').forEach((p) => { p.hidden = true; });
+      document.querySelectorAll('.date-button').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+      view = dateFromIso(valueInput.value) || new Date();
+      view.setDate(1);
+      render();
+      popup.hidden = false;
+      button.setAttribute('aria-expanded', 'true');
+    };
+    const setValue = (iso) => {
+      valueInput.value = iso || '';
+      syncButton();
+      valueInput.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    button.addEventListener('click', () => (popup.hidden ? open() : close()));
+    popup.addEventListener('click', (e) => {
+      const dayButton = e.target.closest('[data-date]');
+      if (dayButton) { setValue(dayButton.dataset.date); close(); button.focus(); return; }
+      const actionButton = e.target.closest('[data-action]');
+      if (!actionButton) return;
+      const action = actionButton.dataset.action;
+      if (action === 'prev' || action === 'next') {
+        view = new Date(view.getFullYear(), view.getMonth() + (action === 'prev' ? -1 : 1), 1);
+        render();
+      } else if (action === 'clear') {
+        setValue(''); close(); button.focus();
+      } else if (action === 'today') {
+        setValue(isoFromDate(new Date())); close(); button.focus();
+      }
+    });
+    document.addEventListener('pointerdown', (e) => { if (!root.contains(e.target) && !popup.hidden) close(); });
+    root.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !popup.hidden) { close(); button.focus(); }
+    });
+    syncButton();
+  });
+}
+initDatePickers();
+
 // Interceptar submit de filtros → AJAX
 const filterForm = document.getElementById('filterForm');
 filterForm?.addEventListener('submit', (e) => {
@@ -528,7 +641,18 @@ filterForm?.addEventListener('submit', (e) => {
 
 document.getElementById('clearFilters')?.addEventListener('click', (e) => {
   e.preventDefault();
-  filterForm?.querySelectorAll('select, input[type="date"]').forEach(el => { el.value = ''; });
+  filterForm?.querySelectorAll('select, input[type="date"], input[type="checkbox"]').forEach(el => {
+    if (el.type === 'checkbox') el.checked = false;
+    else el.value = '';
+  });
+  // Los selectores de fecha muestran su texto en el botón; el input oculto ya quedó vacío arriba.
+  document.querySelectorAll('.date-picker').forEach((root) => {
+    const text = root.querySelector('.date-button-text');
+    if (text) text.textContent = 'dd/mm/aaaa';
+    root.querySelector('.date-button')?.classList.add('is-placeholder');
+    const popup = root.querySelector('.date-popup');
+    if (popup) popup.hidden = true;
+  });
   updateDashboardDependencies();
   refreshDashboard(false);
 });
@@ -539,6 +663,10 @@ filterForm?.addEventListener('change', syncPdfLink);
 
 
 function rebindCatalogUi() {
+  // Delegación en documento: registrar una sola vez aunque se invoque tras
+  // cada refresco (evita handlers duplicados y refrescos dobles).
+  if (window.__catalogUiBound) return;
+  window.__catalogUiBound = true;
   // Búsqueda por texto en tablas de catálogos (delegación en documento).
   document.addEventListener('input', (event) => {
     const input = event.target.closest('.catalog-search');
