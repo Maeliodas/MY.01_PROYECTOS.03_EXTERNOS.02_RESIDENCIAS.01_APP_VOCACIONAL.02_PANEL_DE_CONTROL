@@ -29,21 +29,31 @@
 | 📊 Dashboard en vivo | Evaluaciones, KPIs, gráficas y procedencia por escuela/municipio, con filtros (incl. primer test por perfil local y exclusión de perfiles planos) y actualización por Socket.IO + polling de respaldo |
 | 🗂️ Catálogos versionados | Estados, municipios, escuelas, lenguas, idiomas, preguntas, carreras, pesos RIASEC y abiertas por departamento; cada cambio sube `catalog_meta.version` |
 | ✅ Sugerencias | Revisión de lenguas, idiomas y escuelas propuestas desde la app, agrupadas por tipo |
-| 🧾 Reportes PDF | Documento oficial con encabezado institucional, KPIs, gráficas y detalle anonimizado |
+| 🧾 Reportes PDF | Documento oficial con encabezado institucional, folio único `RV-AAAA-MM-DD-HHMMSS`, KPIs (con nota de calidad: perfiles locales distintos y planos), gráficas y detalle anonimizado |
 | 📲 Ingesta móvil | Endpoints con API key para evaluaciones, sugerencias y snapshot de catálogos |
 | 🔒 Acceso | Login administrativo, sesiones firmadas, freno anti fuerza bruta, cabeceras de seguridad, arranque fail-closed sin credenciales en producción y cookie `Secure` por HTTPS |
 
 ## 🚀 Instalación
 
-```powershell
-cmd /c "mysql -u root -p -P 3309 < admin_panel\sql\schema.sql"
-cd admin_panel
-copy .env.example .env
+Requiere **Node.js** y un **MariaDB/MySQL** accesible.
+
+```bash
+cd Panel_web
+cp .env.example .env
+mysql -u "$DB_USER" -p -h "$DB_HOST" -P "$DB_PORT" < sql/schema.sql
 npm install
 npm start
 ```
 
-Edita `.env` antes de arrancar (`DB_*`, `API_INGEST_KEY`, `ADMIN_USER`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`). Panel en `http://localhost:8080` · Salud en `GET /health`.
+> ⚠️ `sql/schema.sql` ejecuta `DROP DATABASE IF EXISTS app_vocacional_ittux`: **borra la base completa y la recrea** con los datos semilla. Úsalo solo en la instalación inicial o con respaldo previo.
+
+Edita `.env` antes de arrancar y completa **todos** los valores (vacíos no valen: `PORT=` vacío, por ejemplo, haría que Node escuchara en un puerto aleatorio):
+
+- `PORT=8080`, `HOST`
+- `DB_HOST`, `DB_PORT` (el puerto real de tu MariaDB), `DB_USER`, `DB_PASSWORD`, `DB_NAME=app_vocacional_ittux` (debe coincidir con la base que crea `schema.sql`)
+- `API_INGEST_KEY`, `ADMIN_USER`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET` (largos y aleatorios)
+
+Con `NODE_ENV=production` el arranque es **fail-closed**: si falta cualquiera de las cuatro credenciales (`API_INGEST_KEY`, `ADMIN_USER`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`), el servidor no arranca. Panel en `http://localhost:8080` · Salud en `GET /health`.
 
 ## 🔌 API
 
@@ -56,6 +66,14 @@ Edita `.env` antes de arrancar (`DB_*`, `API_INGEST_KEY`, `ADMIN_USER`, `ADMIN_P
 | `POST` | `/api/evaluations` | Registrar evaluación del test | API key |
 | `GET` | `/api/dashboard/summary` | Estadísticas filtradas (panel) | Sesión admin |
 | `GET` | `/api/admin/report.pdf` | Reporte oficial filtrado (panel) | Sesión admin |
+| `GET` · `POST` | `/login` | Acceso administrativo (cookie de sesión) | — |
+| `POST` | `/logout` | Cerrar sesión | Sesión admin |
+| `GET` | `/api/auth/session` | ¿Hay sesión admin activa? | Cookie admin |
+| `POST` · `PUT` · `DELETE` | `/api/admin/catalog/:type[/:id]` | Alta, edición y baja lógica de catálogos | Sesión admin |
+| `PUT` | `/api/admin/department-questions/:department` | Preguntas abiertas por departamento | Sesión admin |
+| `GET` | `/api/admin/suggestions` | Sugerencias desde la app (bandeja del panel) | Sesión admin |
+| `POST` | `/api/admin/suggestions/:id/:action` | Aprobar (`approve`) o rechazar (`reject`) una sugerencia | Sesión admin |
+| `GET` | `/api/admin/live-state` | Estado en vivo para el polling de respaldo | Sesión admin |
 
 ## 📲 App web instalable (PWA)
 
@@ -64,6 +82,11 @@ Instalable como aplicación (navegador: “Instalar” o “Añadir a pantalla d
 ## 🛡️ Despliegue y acceso del personal
 
 - Publica detrás de Nginx/Caddy con HTTPS (Let's Encrypt) hacia el puerto `PORT`. HSTS se activa tras proxy.
+- Despliegue actual por **ngrok**: túnel `residencias` (`residen.yml`, sin token en el repo) → `127.0.0.1:8080`. El token vive solo en `~/.config/ngrok/ngrok.yml` del servidor, nunca en el repositorio:
+  ```bash
+  ngrok start --config ~/.config/ngrok/ngrok.yml --config residen.yml residencias
+  ```
+  La URL pública vigente se consulta en el panel de ngrok (`http://127.0.0.1:4040`); en el plan gratuito puede cambiar al reiniciar el túnel.
 - El personal solo recibe **URL + usuario + contraseña**: el código (`src/`, `views/`, `sql/`, `.env`) nunca sale del servidor; por HTTP solo se expone `public/`.
 - Permisos sugeridos: proyecto `750`, `.env` `640` del usuario de despliegue, personal **sin cuentas SSH**.
 
