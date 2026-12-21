@@ -190,12 +190,14 @@ async function api(url, options = {}) {
   return body;
 }
 
-// «Guardar y agregar otra variante»: guarda y deja listo Nombre/Tipo para la siguiente variante.
+// «Guardar y agregar otra variante»: guarda y deja listo Nombre/Tipo para la
+// siguiente variante. Funciona también tras un refresco (formulario nuevo) y al
+// editar: el guardado lo atiende el handler de submit activo en ese momento.
 document.addEventListener('click', (event) => {
   const btn = event.target.closest('.add-another-variant');
   if (!btn) return;
   const form = btn.closest('.crud-form');
-  if (!form || form.dataset.editId) return;
+  if (!form) return;
   if (!form.elements.name?.value?.trim()) { form.reportValidity(); return; }
   form.dataset.keepAdding = '1';
   form.requestSubmit();
@@ -229,7 +231,7 @@ document.querySelectorAll('.crud-form').forEach(form => {
       const submit = form.querySelector('button[type="submit"]');
       if (submit && submit.dataset.defaultLabel) submit.textContent = submit.dataset.defaultLabel;
       await softRefreshKeepContext();
-      if (keepAdding && !id && form.dataset.type === 'languages') {
+      if (keepAdding && form.dataset.type === 'languages') {
         const fresh = document.querySelector('.crud-form[data-type="languages"]');
         if (fresh) {
           if (fresh.elements.kind) fresh.elements.kind.value = payload.kind ?? '';
@@ -396,8 +398,10 @@ function drawStackedLanguages(id, rows) {
   const keep = new Set(['Sin variante', ...ranked.filter((v) => v !== 'Sin variante').slice(0, 4)]);
   const bucketOf = (v) => (keep.has(v) ? v : 'Otras variantes');
   const hasOther = ranked.some((v) => !keep.has(v));
+  // «Sin variante» solo entra a la leyenda si de verdad hay filas sin variante.
+  const hasSinVariante = (totalsByVariant.get('Sin variante') || 0) > 0;
   const variantOrder = [
-    ...(keep.has('Sin variante') ? ['Sin variante'] : []),
+    ...(hasSinVariante ? ['Sin variante'] : []),
     ...ranked.filter((v) => v !== 'Sin variante' && keep.has(v)),
     ...(hasOther ? ['Otras variantes'] : []),
   ];
@@ -799,6 +803,8 @@ function rebindCatalogUi() {
     if (!form) return;
     event.preventDefault();
     const payload = Object.fromEntries(new FormData(form).entries());
+    const keepAdding = form.dataset.keepAdding === '1';
+    delete form.dataset.keepAdding;
     try {
       const id = form.dataset.editId;
       await api(id ? `/api/admin/catalog/${form.dataset.type}/${encodeURIComponent(id)}` : `/api/admin/catalog/${form.dataset.type}`, {
@@ -807,6 +813,16 @@ function rebindCatalogUi() {
       });
       delete form.dataset.editId;
       await refreshCatalogPanel(form.dataset.type);
+      if (keepAdding) {
+        // Deja el formulario listo para la siguiente variante del mismo nombre.
+        const fresh = document.querySelector(`.crud-form[data-type="${form.dataset.type}"]`);
+        if (fresh) {
+          if (fresh.elements.kind) fresh.elements.kind.value = payload.kind ?? '';
+          if (fresh.elements.name) fresh.elements.name.value = payload.name ?? '';
+          if (fresh.elements.variant) fresh.elements.variant.value = '';
+          fresh.elements.variant?.focus();
+        }
+      }
     } catch (error) {
       alert(error.message);
     }
@@ -974,11 +990,16 @@ document.addEventListener('click', (event) => {
     toast._timer = setTimeout(() => { toast.style.opacity = '0'; }, 4500);
   }
 
+  // Solo la última petición pinta la lista: una respuesta vieja que llegue
+  // después no debe sobrescribir datos nuevos (p. ej. la variante recién llegada).
+  let suggestionsRenderSeq = 0;
   async function refreshSuggestions() {
+    const seq = ++suggestionsRenderSeq;
     try {
-      const res = await fetch('/api/admin/suggestions', { credentials: 'same-origin' });
+      const res = await fetch('/api/admin/suggestions', { credentials: 'same-origin', cache: 'no-store' });
       if (!res.ok) return;
       const payload = await res.json();
+      if (seq !== suggestionsRenderSeq) return;
       const list = document.getElementById('suggestionsList');
       if (!list) return;
       const rows = payload.suggestions || [];
@@ -1071,12 +1092,12 @@ document.addEventListener('click', (event) => {
     }
   });
   socket.on('suggestion-created', (payload) => {
-    showLiveToast('Nueva sugerencia', `${payload?.kind || ''} · ${payload?.name || ''}`);
+    showLiveToast('Nueva sugerencia', `${payload?.kind || ''} · ${payload?.name || ''}${payload?.variant ? ` (${payload.variant})` : ''}`);
     refreshSuggestions();
   });
   socket.on('suggestion-updated', (payload) => {
     const action = payload?.action === 'approve' ? 'aprobada' : 'rechazada';
-    showLiveToast(`Sugerencia ${action}`, payload?.name || '');
+    showLiveToast(`Sugerencia ${action}`, `${payload?.name || ''}${payload?.variant ? ` (${payload.variant})` : ''}`);
     refreshSuggestions();
     if (payload?.catalogChanged) pollLiveState();
   });

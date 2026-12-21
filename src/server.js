@@ -155,7 +155,7 @@ app.post('/api/catalog-suggestions', requireApiKey, limitApiWrites, async (req, 
        ON DUPLICATE KEY UPDATE created_at=created_at`,
       [kind, name, variant, kind === 'escuela' ? municipalityId : null],
     );
-    notifyAdmins('suggestion-created', { kind, name });
+    notifyAdmins('suggestion-created', { kind, name, variant });
     res.status(201).json({ ok: true });
   } catch (error) {
     console.error(error);
@@ -604,6 +604,7 @@ app.post('/api/admin/suggestions/:id/:action', requireAdmin, async (req, res) =>
       action,
       kind: item.kind,
       name: item.name,
+      variant: item.variant ?? null,
       catalogChanged: action === 'approve',
     });
     if (action === 'approve') {

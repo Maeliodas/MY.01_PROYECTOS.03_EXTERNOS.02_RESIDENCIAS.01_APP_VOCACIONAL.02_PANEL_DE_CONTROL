@@ -7,7 +7,24 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.12-2 (actual)
+## 1.3.12-3 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **12**, revisión **3**.
+Tres correcciones en el panel: (1) la bandeja de sugerencias ya no muestra una versión anterior de la lista: solo la última petición pinta (una respuesta vieja podía llegar después y sobrescribir la nueva fila, por eso la variante aparecía hasta el segundo evento), y los eventos de Socket.IO y avisos incluyen la variante (el servidor no la enviaba); (2) «Guardar y agregar otra variante» funciona tras cualquier refresco y también al editar, porque su lógica ya no vive solo en el listener inicial del formulario sino en el handler delegado; (3) la leyenda del gráfico apilado ya no muestra «Sin variante» cuando ninguna fila carece de variante. Se añade una prueba que ejecuta la función real del gráfico con datos sintéticos.
+
+### Cambios de esta versión
+
+**Servidor**
+- `src/server.js`: `suggestion-created` y `suggestion-updated` emiten `variant` (antes se perdía en el aviso y en la recarga).
+
+**Frontend**
+- `public/admin.js`: guardia de secuencia en `refreshSuggestions()` (descarta respuestas antiguas, `cache: no-store`); keepAdding atendido también por el handler delegado de submit y en modo edición; «Sin variante» solo en la leyenda si tiene datos.
+- `test/stacked-chart.test.js`: extrae `drawStackedLanguages()` de `admin.js` y la ejecuta con `document`/`Chart` falsos (segmentos por variante, apilado por nombre, leyenda sin variantes vacías).
+- `public/sw.js`: caché `ittux-admin-v10`.
+
+---
+
+## 1.3.12-2 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **12**, revisión **2**.
 El indicador superior de conexión ya no se queda en «Datos al día» después de aplicar/limpiar filtros si Socket.IO sigue conectado. Al terminar el refresco vuelve a «Tiempo real activo» cuando hay socket o muestra «Datos al día (polling)» cuando se usa el respaldo. El estado ya refleja el transporte real, no solo el resultado de la última consulta.
