@@ -63,6 +63,12 @@
             <label>Carrera
               <select name="career"><option value="">Todas</option><% for (const row of catalogs.careers ?? []) { if(row.active) { %><option value="<%= row.id %>" <%= filters.career===row.id?'selected':'' %>><%= row.name %></option><% } } %></select>
             </label>
+            <label>Lengua originaria
+              <select name="lengua_variante"><option value="">Todas</option><option value="con"<%= filters.lengua_variante==='con'?' selected':'' %>>Con variante</option><option value="sin"<%= filters.lengua_variante==='sin'?' selected':'' %>>Sin variante</option><option value="ninguna"<%= filters.lengua_variante==='ninguna'?' selected':'' %>>No declara</option></select>
+            </label>
+            <label>Idioma adicional
+              <select name="idioma_variante"><option value="">Todos</option><option value="con"<%= filters.idioma_variante==='con'?' selected':'' %>>Con variante</option><option value="sin"<%= filters.idioma_variante==='sin'?' selected':'' %>>Sin variante</option><option value="ninguna"<%= filters.idioma_variante==='ninguna'?' selected':'' %>>No declara</option></select>
+            </label>
             <label class="check-filter"><input type="checkbox" name="first_only" value="1" <%= filters.first_only ? 'checked' : '' %>><span>Solo primer test por perfil local</span></label>
             <label class="check-filter"><input type="checkbox" name="exclude_flat" value="1" <%= filters.exclude_flat ? 'checked' : '' %>><span>Excluir perfiles planos</span></label>
             <label>Desde

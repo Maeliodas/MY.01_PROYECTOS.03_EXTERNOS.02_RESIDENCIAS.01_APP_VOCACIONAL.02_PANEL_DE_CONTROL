@@ -1071,11 +1071,32 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
       formalParagraph(
         'Cuando los estudiantes declararon lenguas originarias o idiomas adicionales, se resume su frecuencia en el conjunto filtrado. Estos datos contextualizan la diversidad lingüística de la población atendida.',
       );
+      const variantSummary = data.languageVariantSummary ?? {};
+      const summaryParts = [];
+      if (variantSummary.lengua) summaryParts.push(`las declaraciones de lenguas originarias con variante suman ${variantSummary.lengua.con ?? 0} y sin variante ${variantSummary.lengua.sin ?? 0}`);
+      if (variantSummary.idioma) summaryParts.push(`las de idiomas adicionales, ${variantSummary.idioma.con ?? 0} con variante y ${variantSummary.idioma.sin ?? 0} sin variante`);
+      if (summaryParts.length) {
+        formalParagraph(`En el conjunto filtrado, ${summaryParts.join('; ')}.`);
+      }
+      const aggregateByName = (rows) => {
+        const totals = new Map();
+        for (const r of rows || []) {
+          const name = r.name || r.label;
+          totals.set(name, (totals.get(name) || 0) + Number(r.value || 0));
+        }
+        return [...totals.entries()].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value);
+      };
       if ((data.languages ?? []).length) {
-        drawBarChart('Lenguas originarias declaradas', data.languages, { maxBars: 8 });
+        drawBarChart('Lenguas originarias declaradas', aggregateByName(data.languages), { maxBars: 8 });
+        if (data.languages.some((r) => r.variant)) {
+          drawBarChart('Lenguas originarias declaradas por variante', [...data.languages].sort((a, b) => Number(b.value || 0) - Number(a.value || 0)), { maxBars: 8 });
+        }
       }
       if ((data.idioms ?? []).length) {
-        drawBarChart('Idiomas declarados', data.idioms, { maxBars: 8 });
+        drawBarChart('Idiomas declarados', aggregateByName(data.idioms), { maxBars: 8 });
+        if (data.idioms.some((r) => r.variant)) {
+          drawBarChart('Idiomas declarados por variante', [...data.idioms].sort((a, b) => Number(b.value || 0) - Number(a.value || 0)), { maxBars: 8 });
+        }
       }
     }
 

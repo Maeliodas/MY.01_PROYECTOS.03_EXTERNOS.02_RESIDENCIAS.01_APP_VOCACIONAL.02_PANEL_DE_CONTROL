@@ -2,7 +2,7 @@
  * Estáticos con revalidación; API, Socket.IO y navegaciones siempre en vivo.
  * Nunca cachea datos: el dashboard y los catálogos salen de la red o fallan.
  */
-const CACHE = 'ittux-admin-v4';
+const CACHE = 'ittux-admin-v5';
 const CORE = [
   '/styles.css',
   '/admin.js',

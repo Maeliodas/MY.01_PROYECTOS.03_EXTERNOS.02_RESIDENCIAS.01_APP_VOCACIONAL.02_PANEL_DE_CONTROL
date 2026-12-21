@@ -7,7 +7,25 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.7-4 (actual)
+## 1.3.8-1 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **8**, revisión **1**.
+Filtros por variante declarada en el dashboard y variantes reflejadas en el PDF. Dos desplegables nuevos (Lengua originaria / Idioma adicional: Todas, Con variante, Sin variante, No declara) filtran las evaluaciones según lo que declaró el estudiante —con variante si al menos una de ese tipo la trae; sin variante si declaró el tipo pero ninguna con variante; no declara si no declaró ese tipo—, y el PDF hereda el mismo filtro. Las tarjetas de Lenguas/Idiomas del dashboard dejan la dona y pasan a **barras horizontales apiladas por variante** (una barra por nombre, segmentos por variante, «Sin variante» primero y «Otras variantes» si hay muchas). En el PDF, la sección 7 agrega una frase resumen con/sin variante y un segundo gráfico por variante cuando el conjunto filtrado tiene variantes; el gráfico principal se mantiene por nombre completo. La caché de la PWA sube a `ittux-admin-v5`.
+
+### Cambios de esta versión
+
+**Servidor**
+- `src/services/dashboardData.js`: filtros `lengua_variante`/`idioma_variante` (`EXISTS` sobre `student_languages` del estudiante), filas de lenguas/idiomas con `name` y `variant` (top 10 nombres) y `languageVariantSummary` con/sin variante.
+- `src/server.js` (PDF): frase resumen por tipo y gráficos «…declaradas por variante» solo si hay variantes; el gráfico principal agrega por nombre.
+
+**Frontend**
+- `views/dashboard.ejs`: desplegables «Lengua originaria» e «Idioma adicional» en los filtros.
+- `public/admin.js`: `drawStackedLanguages()` (barras apiladas por variante con tooltip) en carga inicial y refrescos, en lugar de la dona por combinación.
+- `public/sw.js`: caché `ittux-admin-v5`.
+
+---
+
+## 1.3.7-4 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **7**, revisión **4**.
 Revertidas las sugerencias propias de Nombre/Variante del alta de lenguas e idiomas: la lista desplegable vuelve a ser la predeterminada del navegador (`<datalist>`, Chromium o Firefox), que funciona sin JS y en cualquier navegador, a petición del usuario tras no funcionar la lista propia en la práctica. Se quitan el bloque `initLanguageSuggestions()` de `admin.js` y sus estilos; queda el cambio de lista según el tipo (lengua/idioma) y la caché del service worker sube a `ittux-admin-v4` para que llegue el cambio. El filtro «Variantes» y todo lo demás de la 1.3.7-3 se conserva.

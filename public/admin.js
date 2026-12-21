@@ -362,6 +362,59 @@ document.addEventListener('submit', async event => {
   }
 });
 
+// Lenguas/idiomas: barras horizontales apiladas por variante. Cada barra es el
+// nombre completo (suma sus variantes); cada segmento es una variante, con
+// «Sin variante» primero y el resto agrupado en «Otras variantes» si son muchas.
+function drawStackedLanguages(id, rows) {
+  if (typeof Chart === 'undefined') return;
+  const el = document.getElementById(id);
+  if (!el) return;
+  const palette = ['#1B396A', '#2F6AAE', '#5A8AC0', '#8FA8C8', '#B9C9DE', '#C7D3E8'];
+  const list = rows || [];
+  const names = [...new Set(list.map((r) => r.name || r.label))];
+  const variantOf = (r) => (r.variant ? String(r.variant) : 'Sin variante');
+  const totalsByVariant = new Map();
+  for (const r of list) {
+    const v = variantOf(r);
+    totalsByVariant.set(v, (totalsByVariant.get(v) || 0) + Number(r.value || 0));
+  }
+  const ranked = [...totalsByVariant.entries()].sort((a, b) => b[1] - a[1]).map(([v]) => v);
+  const keep = new Set(['Sin variante', ...ranked.filter((v) => v !== 'Sin variante').slice(0, 4)]);
+  const bucketOf = (v) => (keep.has(v) ? v : 'Otras variantes');
+  const hasOther = ranked.some((v) => !keep.has(v));
+  const variantOrder = [
+    ...(keep.has('Sin variante') ? ['Sin variante'] : []),
+    ...ranked.filter((v) => v !== 'Sin variante' && keep.has(v)),
+    ...(hasOther ? ['Otras variantes'] : []),
+  ];
+  const datasets = variantOrder.map((variant, idx) => ({
+    label: variant,
+    backgroundColor: palette[idx % palette.length],
+    borderWidth: 0,
+    data: names.map((name) => list
+      .filter((r) => (r.name || r.label) === name && bucketOf(variantOf(r)) === variant)
+      .reduce((sum, r) => sum + Number(r.value || 0), 0)),
+  }));
+  const chart = new Chart(el, {
+    type: 'bar',
+    data: { labels: names, datasets },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 9, usePointStyle: true, color: '#33423a' } },
+        tooltip: { callbacks: { label: (ctx) => ` ${ctx.dataset.label}: ${ctx.parsed.x}` } },
+      },
+      scales: {
+        x: { stacked: true, beginAtZero: true, grid: { color: 'rgba(44,66,54,.08)' }, ticks: { color: '#33423a', precision: 0 } },
+        y: { stacked: true, grid: { display: false }, ticks: { color: '#33423a' } },
+      },
+    },
+  });
+  try { chartInstances[id] = chart; } catch (_) { /* el mapa aun no existe en la primera carga */ }
+}
+
 // Gráficas del tablero.
 if (typeof Chart !== 'undefined') {
   const ink = '#33423a';
@@ -380,7 +433,7 @@ if (typeof Chart !== 'undefined') {
     new Chart(el,{type:'line',data:{labels:(rows||[]).map(x=>x.label),datasets:[{data:(rows||[]).map(x=>x.value),borderColor:'#1B396A',backgroundColor:'rgba(27,57,106,.10)',fill:true,tension:.3,pointRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:ink}},y:{beginAtZero:true,grid:{color:grid},ticks:{color:ink,precision:0}}}}});
   };
   bar('careerChart',data.careers,true); doughnut('profileChart',data.profiles); line('affinityChart',data.affinity);
-  bar('provenanceChart',data.provenance,true); bar('schoolChart',data.schools,true); doughnut('languageChart',data.languages); doughnut('idiomChart',data.idioms);
+  bar('provenanceChart',data.provenance,true); bar('schoolChart',data.schools,true); drawStackedLanguages('languageChart',data.languages); drawStackedLanguages('idiomChart',data.idioms);
 }
 
 
@@ -452,8 +505,8 @@ function renderChartsFromData(payload) {
   line('affinityChart', payload.affinity);
   bar('provenanceChart', payload.provenance, true);
   bar('schoolChart', payload.schools, true);
-  doughnut('languageChart', payload.languages);
-  doughnut('idiomChart', payload.idioms);
+  drawStackedLanguages('languageChart', payload.languages);
+  drawStackedLanguages('idiomChart', payload.idioms);
 }
 
 function renderEvaluationRows(evaluations) {
