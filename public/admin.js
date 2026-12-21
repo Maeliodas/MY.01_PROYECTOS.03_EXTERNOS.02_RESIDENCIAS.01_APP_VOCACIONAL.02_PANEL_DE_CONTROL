@@ -217,7 +217,8 @@ document.addEventListener('change', (event) => {
 document.querySelectorAll('.crud-form').forEach(form => {
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    if (form.dataset.listening === '1') return;
+    if (form.dataset.busy === '1') return;
+    form.dataset.busy = '1';
     const payload = Object.fromEntries(new FormData(form).entries());
     const keepAdding = form.dataset.keepAdding === '1';
     delete form.dataset.keepAdding;
@@ -235,6 +236,8 @@ document.querySelectorAll('.crud-form').forEach(form => {
         const fresh = document.querySelector('.crud-form[data-type="languages"]');
         if (fresh) {
           if (fresh.elements.kind) fresh.elements.kind.value = payload.kind ?? '';
+          // Sincroniza la lista de sugerencias del Nombre con el tipo restaurado.
+          fresh.elements.kind?.dispatchEvent(new Event('change', { bubbles: true }));
           if (fresh.elements.name) fresh.elements.name.value = payload.name ?? '';
           if (fresh.elements.variant) fresh.elements.variant.value = '';
           setTimeout(() => fresh.elements.variant?.focus(), 0);
@@ -242,6 +245,8 @@ document.querySelectorAll('.crud-form').forEach(form => {
       }
     } catch (error) {
       alert(error.message);
+    } finally {
+      delete form.dataset.busy;
     }
   });
 });
@@ -268,6 +273,9 @@ document.querySelectorAll('.edit-record').forEach(button => {
     }
     const submit = form.querySelector('button[type="submit"]');
     if (submit) submit.textContent = 'Guardar cambios';
+    // En edición el botón rápido crea una variante nueva; que no parezca otro «guardar».
+    const variantBtn = form.querySelector('.add-another-variant');
+    if (variantBtn) variantBtn.textContent = 'Guardar y crear otra variante';
     form.scrollIntoView({behavior:'smooth', block:'start'});
   });
 });
@@ -802,6 +810,8 @@ function rebindCatalogUi() {
     const form = event.target.closest('.crud-form');
     if (!form) return;
     event.preventDefault();
+    if (form.dataset.busy === '1') return;
+    form.dataset.busy = '1';
     const payload = Object.fromEntries(new FormData(form).entries());
     const keepAdding = form.dataset.keepAdding === '1';
     delete form.dataset.keepAdding;
@@ -818,6 +828,8 @@ function rebindCatalogUi() {
         const fresh = document.querySelector(`.crud-form[data-type="${form.dataset.type}"]`);
         if (fresh) {
           if (fresh.elements.kind) fresh.elements.kind.value = payload.kind ?? '';
+          // Sincroniza la lista de sugerencias del Nombre con el tipo restaurado.
+          fresh.elements.kind?.dispatchEvent(new Event('change', { bubbles: true }));
           if (fresh.elements.name) fresh.elements.name.value = payload.name ?? '';
           if (fresh.elements.variant) fresh.elements.variant.value = '';
           fresh.elements.variant?.focus();
@@ -825,6 +837,8 @@ function rebindCatalogUi() {
       }
     } catch (error) {
       alert(error.message);
+    } finally {
+      delete form.dataset.busy;
     }
   });
 
@@ -854,6 +868,9 @@ function rebindCatalogUi() {
       if (!submit.dataset.defaultLabel) submit.dataset.defaultLabel = submit.textContent;
       submit.textContent = 'Guardar cambios';
     }
+    // En edición el botón rápido crea una variante nueva; que no parezca otro «guardar».
+    const variantBtn = form.querySelector('.add-another-variant');
+    if (variantBtn) variantBtn.textContent = 'Guardar y crear otra variante';
     form.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 

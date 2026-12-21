@@ -7,7 +7,20 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.12-3 (actual)
+## 1.3.12-4 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **12**, revisión **4**.
+Tres huecos del CRUD de lenguas/idiomas: (1) un guardia `busy` por formulario evita que dos clics rápidos en «Guardar y agregar otra variante» envíen dos veces el mismo registro (el segundo chocaba con la validación de duplicados); (2) al restaurar el tipo tras guardar, se dispara `change` para que las sugerencias del Nombre correspondan al tipo restaurado; (3) al editar, el botón rápido cambia a «Guardar y crear otra variante» para no confundirse con «Guardar cambios» (se restablece con el refresco).
+
+### Cambios de esta versión
+
+**Frontend**
+- `public/admin.js`: `form.dataset.busy` en ambos handlers de submit (con `finally`), sincronización de la lista de sugerencias con `dispatchEvent('change')` y etiqueta diferenciada del botón rápido en edición.
+- `public/sw.js`: caché `ittux-admin-v11`.
+
+---
+
+## 1.3.12-3 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **12**, revisión **3**.
 Tres correcciones en el panel: (1) la bandeja de sugerencias ya no muestra una versión anterior de la lista: solo la última petición pinta (una respuesta vieja podía llegar después y sobrescribir la nueva fila, por eso la variante aparecía hasta el segundo evento), y los eventos de Socket.IO y avisos incluyen la variante (el servidor no la enviaba); (2) «Guardar y agregar otra variante» funciona tras cualquier refresco y también al editar, porque su lógica ya no vive solo en el listener inicial del formulario sino en el handler delegado; (3) la leyenda del gráfico apilado ya no muestra «Sin variante» cuando ninguna fila carece de variante. Se añade una prueba que ejecuta la función real del gráfico con datos sintéticos.
