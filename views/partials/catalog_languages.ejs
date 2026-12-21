@@ -3,9 +3,11 @@
     <h3>Agregar lengua o idioma</h3>
     <p class="form-help">La clave interna se genera automáticamente. La variante es opcional: déjala vacía si la lengua o el idioma no la tiene.</p>
     <select name="kind" required><option value="lengua">Lengua originaria</option><option value="idioma">Idioma</option></select>
-    <span class="suggest-wrap"><input class="suggest-input" name="name" placeholder="Nombre" required autocomplete="off"><div class="suggest-popup" hidden></div></span>
-    <span class="suggest-wrap"><input class="suggest-input" name="variant" placeholder="Variante (opcional)" autocomplete="off"><div class="suggest-popup" hidden></div></span>
-    <script type="application/json" id="language-suggestions-data"><%- JSON.stringify({ lengua: [...new Set((catalogs.languages ?? []).filter(r => r.kind === 'lengua').map(r => r.name))], idioma: [...new Set((catalogs.languages ?? []).filter(r => r.kind === 'idioma').map(r => r.name))], variantes: [...new Set((catalogs.languages ?? []).map(r => r.variant).filter(Boolean))] }) %></script>
+    <input name="name" list="language-names-lengua" placeholder="Nombre" required>
+    <input name="variant" list="language-variants" placeholder="Variante (opcional)">
+    <datalist id="language-names-lengua"><% for(const n of [...new Set((catalogs.languages ?? []).filter(r => r.kind === 'lengua').map(r => r.name))]){ %><option value="<%= n %>"><% } %></datalist>
+    <datalist id="language-names-idioma"><% for(const n of [...new Set((catalogs.languages ?? []).filter(r => r.kind === 'idioma').map(r => r.name))]){ %><option value="<%= n %>"><% } %></datalist>
+    <datalist id="language-variants"><% for(const v of [...new Set((catalogs.languages ?? []).map(r => r.variant).filter(Boolean))]){ %><option value="<%= v %>"><% } %></datalist>
     <div class="form-actions">
       <button class="primary" type="submit">Guardar</button>
       <button class="btn-secondary add-another-variant" type="button">Guardar y agregar otra variante</button>

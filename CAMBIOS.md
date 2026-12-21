@@ -7,7 +7,22 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.7-3 (actual)
+## 1.3.7-4 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **7**, revisión **4**.
+Revertidas las sugerencias propias de Nombre/Variante del alta de lenguas e idiomas: la lista desplegable vuelve a ser la predeterminada del navegador (`<datalist>`, Chromium o Firefox), que funciona sin JS y en cualquier navegador, a petición del usuario tras no funcionar la lista propia en la práctica. Se quitan el bloque `initLanguageSuggestions()` de `admin.js` y sus estilos; queda el cambio de lista según el tipo (lengua/idioma) y la caché del service worker sube a `ittux-admin-v4` para que llegue el cambio. El filtro «Variantes» y todo lo demás de la 1.3.7-3 se conserva.
+
+### Cambios de esta versión
+
+**Frontend**
+- `views/partials/catalog_languages.ejs`: vuelven los tres `<datalist>` (nombres de lengua, nombres de idioma y variantes) con sus atributos `list`.
+- `public/admin.js`: fuera `initLanguageSuggestions()`; regresa el listener que cambia la lista de nombres según `kind`.
+- `public/styles.css`: fuera las reglas `.suggest-*` y el `z-index` del formulario de lenguas.
+- `public/sw.js`: caché `ittux-admin-v4`.
+
+---
+
+## 1.3.7-3 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **7**, revisión **3**.
 Filtro «Variantes» en el catálogo de lenguas/idiomas por nombre completo (no por fila): **Con variantes** muestra solo los nombres que tienen al menos una variante activa registrada (todas sus filas, incluida la sin variante) y **Sin variantes** solo los que no tienen ninguna — p. ej. Mixteco con Norte/Costa no aparece en «Sin variantes» ni su fila base. Además se corrige la causa de que las sugerencias del alta no aparecieran tras el rediseño: la PWA servía el `admin.js` anterior desde su caché; ahora la caché del service worker es `ittux-admin-v3` y los `.js`/`.css` se sirven con `Cache-Control: no-cache` para revalidarse siempre.
