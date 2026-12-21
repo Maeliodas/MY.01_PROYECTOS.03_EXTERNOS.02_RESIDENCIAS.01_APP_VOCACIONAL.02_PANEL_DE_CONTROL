@@ -7,7 +7,31 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.8-1 (actual)
+## 1.3.8-3 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **8**, revisión **3**.
+Limpieza de la sección 7 del PDF: la frase resumen «En el conjunto filtrado, las declaraciones … suman 0» ya no aparece cuando no aporta — solo se incluye por cada tipo (lenguas/idiomas) que sí tenga declaraciones. Los «Sin datos para los filtros seleccionados» de cada gráfico se conservan, para que la ausencia de datos no parezca un fallo silencioso.
+
+### Cambios de esta versión
+
+**Servidor**
+- `src/server.js` (PDF): el resumen con/sin variante solo se agrega para el tipo con declaraciones > 0; sin declaraciones en ambos tipos, la sección queda con su párrafo introductorio y los «Sin datos» de cada gráfico.
+
+---
+
+## 1.3.8-2 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **8**, revisión **2**.
+Corrección del PDF: la sección 7 (Lenguas originarias e idiomas) era la única condicionada a que hubiera declaraciones, así que sin datos —o filtrando «No declara»— se omitía completa y el reporte saltaba de la sección 6 a la 8. Ahora siempre se dibuja, como las demás: con datos muestra resumen y gráficos; sin datos, «Sin datos para los filtros seleccionados».
+
+### Cambios de esta versión
+
+**Servidor**
+- `src/server.js` (PDF): la sección 7 ya no depende de `data.languages`/`data.idioms` no vacíos; los gráficos principales se llaman siempre (ya manejaban el caso vacío) y los de detalle por variante solo si hay variantes.
+
+---
+
+## 1.3.8-1 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **8**, revisión **1**.
 Filtros por variante declarada en el dashboard y variantes reflejadas en el PDF. Dos desplegables nuevos (Lengua originaria / Idioma adicional: Todas, Con variante, Sin variante, No declara) filtran las evaluaciones según lo que declaró el estudiante —con variante si al menos una de ese tipo la trae; sin variante si declaró el tipo pero ninguna con variante; no declara si no declaró ese tipo—, y el PDF hereda el mismo filtro. Las tarjetas de Lenguas/Idiomas del dashboard dejan la dona y pasan a **barras horizontales apiladas por variante** (una barra por nombre, segmentos por variante, «Sin variante» primero y «Otras variantes» si hay muchas). En el PDF, la sección 7 agrega una frase resumen con/sin variante y un segundo gráfico por variante cuando el conjunto filtrado tiene variantes; el gráfico principal se mantiene por nombre completo. La caché de la PWA sube a `ittux-admin-v5`.
