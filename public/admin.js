@@ -362,6 +362,9 @@ document.addEventListener('submit', async event => {
   }
 });
 
+// Instancias compartidas para destruir/recrear al aplicar filtros.
+const chartInstances = {};
+
 // Lenguas/idiomas: barras horizontales apiladas por variante. Cada barra es el
 // nombre completo (suma sus variantes); cada segmento es una variante, con
 // «Sin variante» primero y el resto agrupado en «Otras variantes» si son muchas.
@@ -369,8 +372,19 @@ function drawStackedLanguages(id, rows) {
   if (typeof Chart === 'undefined') return;
   const el = document.getElementById(id);
   if (!el) return;
-  const palette = ['#1B396A', '#2F6AAE', '#5A8AC0', '#8FA8C8', '#B9C9DE', '#C7D3E8'];
+  const empty = el.parentElement?.querySelector('.chart-empty');
   const list = rows || [];
+  if (!list.length) {
+    chartInstances[id]?.destroy();
+    delete chartInstances[id];
+    el.hidden = true;
+    if (empty) empty.hidden = false;
+    return;
+  }
+  el.hidden = false;
+  if (empty) empty.hidden = true;
+  chartInstances[id]?.destroy();
+  const palette = ['#1B396A', '#2F6AAE', '#5A8AC0', '#8FA8C8', '#B9C9DE', '#C7D3E8'];
   const names = [...new Set(list.map((r) => r.name || r.label))];
   const variantOf = (r) => (r.variant ? String(r.variant) : 'Sin variante');
   const totalsByVariant = new Map();
@@ -463,8 +477,6 @@ if (careerForm) {
 // ═══════════════════════════════════════════════════════════════════════════════
 // Actualización sin recarga + tiempo real + PDF
 // ═══════════════════════════════════════════════════════════════════════════════
-
-const chartInstances = {};
 
 function destroyCharts() {
   Object.values(chartInstances).forEach(c => { try { c.destroy(); } catch (_) {} });

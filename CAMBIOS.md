@@ -7,7 +7,22 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.9-1 (actual)
+## 1.3.10-1 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **10**, revisión **1**.
+El dashboard deja de terminar con una tarjeta «Idiomas» sola. «Lenguas originarias» e «Idiomas adicionales» se agrupan en una tarjeta de ancho completo «Diversidad lingüística», con sus dos gráficas lado a lado (en móvil, una debajo de otra) y un estado «Sin datos para los filtros seleccionados» en lugar de ejes vacíos. «Escuelas» también ocupa el ancho completo para cerrar la cuadrícula de forma simétrica: carreras, escuelas y diversidad lingüística son tarjetas destacadas; las otras gráficas forman dos parejas. Se incluye `genders` en los datos iniciales embebidos para que la dona de género también arranque con datos, no solo tras refrescar.
+
+### Cambios de esta versión
+
+**Frontend**
+- `views/dashboard.ejs`: sustituye las tarjetas independientes de lenguas/idiomas por `.linguistic-card` con dos paneles; escuelas pasa a `span-2`; `dashboard-data` incluye `genders`.
+- `public/admin.js`: `drawStackedLanguages()` oculta el canvas y muestra el estado vacío cuando no hay filas; gestiona/destruye de forma segura su instancia al aplicar filtros. El registro compartido de gráficas queda inicializado antes de dibujar.
+- `public/styles.css`: dos columnas dentro de Diversidad lingüística, una en móvil, alturas propias y tarjeta de estado vacío; la cuadrícula de 2 columnas queda equilibrada.
+- `public/sw.js`: caché `ittux-admin-v7`.
+
+---
+
+## 1.3.9-1 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **9**, revisión **1**.
 El género, que el panel ya recibía y guardaba, ahora se muestra y se filtra en todo el panel. En el dashboard: desplegable *Género* (Masculino/Femenino/Otro/No especificado), columna *Género* en la tabla de registros y tarjeta nueva «Género» (dona) junto a Perfiles Holland. En el PDF: sección nueva **3. Distribución por género** justo después de Indicadores generales (las secciones siguientes se renumeran hasta la 9), con resumen en conteos/porcentajes y gráfico de barras, siempre visible aunque no haya datos; el género aplicado también se menciona en el alcance. La ingesta normaliza el valor a las tres formas de la app y lo desconocido/vacío queda sin dato (no «Otro»). De paso, la plantilla de sugerencias en vivo ahora también muestra la variante junto al nombre.

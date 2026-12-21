@@ -170,3 +170,14 @@ select option:checked{background:var(--blue);color:#fff}
 .catalog-table .group-row td{background:#EEF2F7;color:var(--ink)}
 .catalog-table .variant-row td:first-child{border-left:3px solid #EEF2F7}
 
+/* Dashboard: composición equilibrada para las gráficas lingüísticas emparejadas */
+.linguistic-card{min-width:0}
+.linguistic-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.linguistic-chart{min-width:0}
+.linguistic-chart h4{margin:0 0 8px;color:var(--ink);font-size:12px}
+.linguistic-chart-plot{position:relative;height:250px;min-width:0}
+.linguistic-chart-plot canvas[hidden]{display:none}
+.chart-empty{height:100%;display:grid;place-items:center;margin:0;padding:16px;border:1px dashed var(--line);border-radius:10px;background:#F7F9FC;color:var(--muted);font-size:12px;text-align:center}
+.chart-empty[hidden]{display:none}
+@media(max-width:800px){.linguistic-charts{grid-template-columns:1fr}.linguistic-chart-plot{height:220px}}
+

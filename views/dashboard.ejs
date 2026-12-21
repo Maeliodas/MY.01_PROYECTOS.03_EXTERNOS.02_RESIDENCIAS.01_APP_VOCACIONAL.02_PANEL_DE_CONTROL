@@ -105,9 +105,14 @@
           <article class="card"><div class="card-head"><div><h3>Género</h3><p>Distribución de aspirantes</p></div></div><div class="chart"><canvas id="genderChart"></canvas></div></article>
           <article class="card"><div class="card-head"><div><h3>Rangos de afinidad</h3><p>Concentración porcentual</p></div></div><div class="chart"><canvas id="affinityChart"></canvas></div></article>
           <article class="card"><div class="card-head"><div><h3>Procedencia</h3><p>Municipio y estado</p></div></div><div class="chart"><canvas id="provenanceChart"></canvas></div></article>
-          <article class="card"><div class="card-head"><div><h3>Escuelas</h3><p>Procedencias con mayor participación</p></div></div><div class="chart"><canvas id="schoolChart"></canvas></div></article>
-          <article class="card"><div class="card-head"><div><h3>Lenguas originarias</h3><p>Lenguas declaradas</p></div></div><div class="chart"><canvas id="languageChart"></canvas></div></article>
-          <article class="card"><div class="card-head"><div><h3>Idiomas</h3><p>Idiomas adicionales</p></div></div><div class="chart"><canvas id="idiomChart"></canvas></div></article>
+          <article class="card span-2"><div class="card-head"><div><h3>Escuelas</h3><p>Procedencias con mayor participación</p></div></div><div class="chart chart-wide"><canvas id="schoolChart"></canvas></div></article>
+          <article class="card span-2 linguistic-card">
+            <div class="card-head"><div><h3>Diversidad lingüística</h3><p>Declaraciones agrupadas por nombre y variante</p></div></div>
+            <div class="linguistic-charts">
+              <section class="linguistic-chart"><h4>Lenguas originarias</h4><div class="linguistic-chart-plot"><canvas id="languageChart"></canvas><p class="chart-empty" hidden>Sin datos para los filtros seleccionados.</p></div></section>
+              <section class="linguistic-chart"><h4>Idiomas adicionales</h4><div class="linguistic-chart-plot"><canvas id="idiomChart"></canvas><p class="chart-empty" hidden>Sin datos para los filtros seleccionados.</p></div></section>
+            </div>
+          </article>
         </section>
 
         <section class="records card">
@@ -175,7 +180,7 @@
     </div>
   </div>
 
-  <script id="dashboard-data" type="application/json"><%- JSON.stringify({careers:data.careers,schools:data.schools,provenance:data.provenance,profiles:data.profiles,affinity:data.affinity,languages:data.languages,idioms:data.idioms,municipalities:catalogs.municipalities,schoolCatalog:catalogs.schools}) %></script>
+  <script id="dashboard-data" type="application/json"><%- JSON.stringify({careers:data.careers,schools:data.schools,provenance:data.provenance,profiles:data.profiles,genders:data.genders,affinity:data.affinity,languages:data.languages,idioms:data.idioms,municipalities:catalogs.municipalities,schoolCatalog:catalogs.schools}) %></script>
   <script src="/socket.io/socket.io.js"></script>
   <script src="/admin.js"></script>
   <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){})}</script>
