@@ -7,7 +7,150 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.6-11 (actual)
+## 1.3.10-1 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **10**, revisión **1**.
+El dashboard deja de terminar con una tarjeta «Idiomas» sola. «Lenguas originarias» e «Idiomas adicionales» se agrupan en una tarjeta de ancho completo «Diversidad lingüística», con sus dos gráficas lado a lado (en móvil, una debajo de otra) y un estado «Sin datos para los filtros seleccionados» en lugar de ejes vacíos. «Escuelas» también ocupa el ancho completo para cerrar la cuadrícula de forma simétrica: carreras, escuelas y diversidad lingüística son tarjetas destacadas; las otras gráficas forman dos parejas. Se incluye `genders` en los datos iniciales embebidos para que la dona de género también arranque con datos, no solo tras refrescar.
+
+### Cambios de esta versión
+
+**Frontend**
+- `views/dashboard.ejs`: sustituye las tarjetas independientes de lenguas/idiomas por `.linguistic-card` con dos paneles; escuelas pasa a `span-2`; `dashboard-data` incluye `genders`.
+- `public/admin.js`: `drawStackedLanguages()` oculta el canvas y muestra el estado vacío cuando no hay filas; gestiona/destruye de forma segura su instancia al aplicar filtros. El registro compartido de gráficas queda inicializado antes de dibujar.
+- `public/styles.css`: dos columnas dentro de Diversidad lingüística, una en móvil, alturas propias y tarjeta de estado vacío; la cuadrícula de 2 columnas queda equilibrada.
+- `public/sw.js`: caché `ittux-admin-v7`.
+
+---
+
+## 1.3.9-1 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **9**, revisión **1**.
+El género, que el panel ya recibía y guardaba, ahora se muestra y se filtra en todo el panel. En el dashboard: desplegable *Género* (Masculino/Femenino/Otro/No especificado), columna *Género* en la tabla de registros y tarjeta nueva «Género» (dona) junto a Perfiles Holland. En el PDF: sección nueva **3. Distribución por género** justo después de Indicadores generales (las secciones siguientes se renumeran hasta la 9), con resumen en conteos/porcentajes y gráfico de barras, siempre visible aunque no haya datos; el género aplicado también se menciona en el alcance. La ingesta normaliza el valor a las tres formas de la app y lo desconocido/vacío queda sin dato (no «Otro»). De paso, la plantilla de sugerencias en vivo ahora también muestra la variante junto al nombre.
+
+### Cambios de esta versión
+
+**Servidor**
+- `src/server.js`: `normalizeGender()` en la ingesta; sección 3 del PDF (resumen con porcentajes + barras) y renumeración de las secciones 4–9; el filtro de género se nombra en el alcance del reporte.
+- `src/services/dashboardData.js`: filtro `gender` (incl. `sin_dato` para nulos/vacíos), serie `genders` para la gráfica y `s.gender` en los registros.
+
+**Frontend**
+- `views/dashboard.ejs`: desplegable de género, tarjeta «Género» y columna en la tabla de registros.
+- `public/admin.js`: dona de género en carga inicial y refrescos (registrada para destruirse al refrescar), columna de género al repintar filas y variante en la plantilla de sugerencias en vivo.
+- `public/sw.js`: caché `ittux-admin-v6`.
+
+---
+
+## 1.3.8-3 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **8**, revisión **3**.
+Limpieza de la sección 7 del PDF: la frase resumen «En el conjunto filtrado, las declaraciones … suman 0» ya no aparece cuando no aporta — solo se incluye por cada tipo (lenguas/idiomas) que sí tenga declaraciones. Los «Sin datos para los filtros seleccionados» de cada gráfico se conservan, para que la ausencia de datos no parezca un fallo silencioso.
+
+### Cambios de esta versión
+
+**Servidor**
+- `src/server.js` (PDF): el resumen con/sin variante solo se agrega para el tipo con declaraciones > 0; sin declaraciones en ambos tipos, la sección queda con su párrafo introductorio y los «Sin datos» de cada gráfico.
+
+---
+
+## 1.3.8-2 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **8**, revisión **2**.
+Corrección del PDF: la sección 7 (Lenguas originarias e idiomas) era la única condicionada a que hubiera declaraciones, así que sin datos —o filtrando «No declara»— se omitía completa y el reporte saltaba de la sección 6 a la 8. Ahora siempre se dibuja, como las demás: con datos muestra resumen y gráficos; sin datos, «Sin datos para los filtros seleccionados».
+
+### Cambios de esta versión
+
+**Servidor**
+- `src/server.js` (PDF): la sección 7 ya no depende de `data.languages`/`data.idioms` no vacíos; los gráficos principales se llaman siempre (ya manejaban el caso vacío) y los de detalle por variante solo si hay variantes.
+
+---
+
+## 1.3.8-1 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **8**, revisión **1**.
+Filtros por variante declarada en el dashboard y variantes reflejadas en el PDF. Dos desplegables nuevos (Lengua originaria / Idioma adicional: Todas, Con variante, Sin variante, No declara) filtran las evaluaciones según lo que declaró el estudiante —con variante si al menos una de ese tipo la trae; sin variante si declaró el tipo pero ninguna con variante; no declara si no declaró ese tipo—, y el PDF hereda el mismo filtro. Las tarjetas de Lenguas/Idiomas del dashboard dejan la dona y pasan a **barras horizontales apiladas por variante** (una barra por nombre, segmentos por variante, «Sin variante» primero y «Otras variantes» si hay muchas). En el PDF, la sección 7 agrega una frase resumen con/sin variante y un segundo gráfico por variante cuando el conjunto filtrado tiene variantes; el gráfico principal se mantiene por nombre completo. La caché de la PWA sube a `ittux-admin-v5`.
+
+### Cambios de esta versión
+
+**Servidor**
+- `src/services/dashboardData.js`: filtros `lengua_variante`/`idioma_variante` (`EXISTS` sobre `student_languages` del estudiante), filas de lenguas/idiomas con `name` y `variant` (top 10 nombres) y `languageVariantSummary` con/sin variante.
+- `src/server.js` (PDF): frase resumen por tipo y gráficos «…declaradas por variante» solo si hay variantes; el gráfico principal agrega por nombre.
+
+**Frontend**
+- `views/dashboard.ejs`: desplegables «Lengua originaria» e «Idioma adicional» en los filtros.
+- `public/admin.js`: `drawStackedLanguages()` (barras apiladas por variante con tooltip) en carga inicial y refrescos, en lugar de la dona por combinación.
+- `public/sw.js`: caché `ittux-admin-v5`.
+
+---
+
+## 1.3.7-4 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **7**, revisión **4**.
+Revertidas las sugerencias propias de Nombre/Variante del alta de lenguas e idiomas: la lista desplegable vuelve a ser la predeterminada del navegador (`<datalist>`, Chromium o Firefox), que funciona sin JS y en cualquier navegador, a petición del usuario tras no funcionar la lista propia en la práctica. Se quitan el bloque `initLanguageSuggestions()` de `admin.js` y sus estilos; queda el cambio de lista según el tipo (lengua/idioma) y la caché del service worker sube a `ittux-admin-v4` para que llegue el cambio. El filtro «Variantes» y todo lo demás de la 1.3.7-3 se conserva.
+
+### Cambios de esta versión
+
+**Frontend**
+- `views/partials/catalog_languages.ejs`: vuelven los tres `<datalist>` (nombres de lengua, nombres de idioma y variantes) con sus atributos `list`.
+- `public/admin.js`: fuera `initLanguageSuggestions()`; regresa el listener que cambia la lista de nombres según `kind`.
+- `public/styles.css`: fuera las reglas `.suggest-*` y el `z-index` del formulario de lenguas.
+- `public/sw.js`: caché `ittux-admin-v4`.
+
+---
+
+## 1.3.7-3 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **7**, revisión **3**.
+Filtro «Variantes» en el catálogo de lenguas/idiomas por nombre completo (no por fila): **Con variantes** muestra solo los nombres que tienen al menos una variante activa registrada (todas sus filas, incluida la sin variante) y **Sin variantes** solo los que no tienen ninguna — p. ej. Mixteco con Norte/Costa no aparece en «Sin variantes» ni su fila base. Además se corrige la causa de que las sugerencias del alta no aparecieran tras el rediseño: la PWA servía el `admin.js` anterior desde su caché; ahora la caché del service worker es `ittux-admin-v3` y los `.js`/`.css` se sirven con `Cache-Control: no-cache` para revalidarse siempre.
+
+### Cambios de esta versión
+
+**Servidor**
+- `src/services/catalogAdminData.js`: filtro `has_variant=con|sin` con `EXISTS` por `(kind, nombre)` sobre variantes activas.
+- `src/server.js`: `Cache-Control: no-cache` para `.js` y `.css` estáticos.
+
+**Frontend**
+- `views/partials/catalog_languages.ejs`: desplegable «Variantes» (Todas/Con variantes/Sin variantes) junto al de Tipo.
+- `public/sw.js`: caché `ittux-admin-v3` (la anterior servía el JS viejo y las sugerencias nuevas no aparecían).
+
+---
+
+## 1.3.7-2 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **7**, revisión **2**.
+Las sugerencias de Nombre/Variante en el alta de lenguas e idiomas dejan de usar el popup nativo de `<datalist>` (oscuro y cuadrado en Chromium, sin CSS posible) y pasan a una lista propia con el mismo diseño que los desplegables y el calendario: tarjeta blanca redondeada con sombra, opciones con hover suave, navegación con flechas/Enter y cierre con Escape o clic fuera. Las opciones según el tipo (lengua/idioma) salen de un JSON embebido en el propio formulario.
+
+### Cambios de esta versión
+
+**Frontend**
+- `views/partials/catalog_languages.ejs`: fuera los `<datalist>`; Nombre y Variante van en `.suggest-wrap` con su popup, y las listas por tipo viajan en `#language-suggestions-data`.
+- `public/admin.js`: `initLanguageSuggestions()` filtra sin distinguir mayúsculas ni acentos, marca la primera coincidencia y soporta teclado (flechas, Enter, Escape).
+- `public/styles.css`: `.suggest-wrap`, `.suggest-popup`, `.suggest-option` y el formulario de lenguas por encima de la tabla siguiente.
+
+---
+
+## 1.3.7-1 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **7**, revisión **1**.
+Variante opcional para lenguas originarias e idiomas, en el catálogo y en los datos recibidos: una columna nula (`NULL` = sin variante) en `languages`, `student_languages` y `catalog_suggestions`, con una fila por variante en el catálogo. El alta gana sugerencias de nombre según el tipo, sugerencias de variante y el botón «Guardar y agregar otra variante» (conserva nombre y tipo, limpia la variante y le da el foco); la tabla se agrupa por nombre con sus variantes debajo. Editar carga la variante de esa fila (y la limpia si es nula). El snapshot a la app ya incluye `variant`, las sugerencias lo aceptan al aprobar, y la ingesta acepta tanto strings viejos como objetos `{name, variant}`, mostrando en dashboard/PDF «Nombre (Variante)» solo cuando existe. El género queda para una revisión posterior.
+
+### Cambios de esta versión
+
+**Datos**
+- `sql/schema.sql` y BD actual: columna `variant VARCHAR(120) NULL` en las tres tablas, llave `(kind, name, variant)` en `languages` y `pending_key` de sugerencias regenerada incluyendo la variante.
+
+**Servidor**
+- `src/server.js`: guarda anti-duplicados nula-segura (`assertLanguageUnique`) en altas/ediciones del catálogo, `variant` en el snapshot, en sugerencias (alta y aprobación) y en la ingesta retrocompatible de `student_languages`.
+- `src/services/catalogAdminData.js`: orden por variante. `src/services/dashboardData.js`: etiquetas «Nombre (Variante)» en gráficas y registros.
+
+**Frontend**
+- `views/partials/catalog_languages.ejs`: campo Variante opcional con sugerencias por tipo, botón «Guardar y agregar otra variante», tabla agrupada por nombre con columna de variante.
+- `views/dashboard.ejs`: la variante se muestra junto al nombre en la bandeja de sugerencias.
+- `public/admin.js`: botón rápido (conserva nombre/tipo tras guardar), sugerencias según tipo y limpieza de variante nula al editar.
+- `public/styles.css`: `.btn-secondary`, `.form-actions`, `.group-row` y `.variant-row`.
+
+---
+
+## 1.3.6-11 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **11**.
 Corrección del calendario de Desde/Hasta en la página real: las tarjetas de KPIs y gráficas se pintaban sobre el popup (sus animaciones `card-in` crean contextos de apilamiento propios y van después del formulario en el DOM, así que el `z-index:60` del popup no bastaba). El formulario de filtros ahora tiene `position:relative` y `z-index:70`, por debajo del modal de confirmación (10000), y el popup tapa correctamente las secciones siguientes.

@@ -47,8 +47,9 @@ app.use(express.static(path.join(__dirname, '../public'), {
   index: false,
   maxAge: '1h',
   setHeaders(res, filePath) {
-    // El service worker debe revalidarse siempre para tomar versiones nuevas.
-    if (filePath.endsWith(`${path.sep}sw.js`)) {
+    // JS/CSS y el service worker se revalidan siempre: si no, la PWA puede
+    // seguir sirviendo el admin.js anterior y los cambios no se ven.
+    if (filePath.endsWith('.js') || filePath.endsWith('.css')) {
       res.setHeader('Cache-Control', 'no-cache');
     }
   },
@@ -93,7 +94,7 @@ app.get('/api/catalogs', requireApiKey, async (_req, res) => {
       pool.query('SELECT id,name,active FROM states ORDER BY name'),
       pool.query('SELECT id,state_id,name,active FROM municipalities ORDER BY state_id,name'),
       pool.query('SELECT id,name,municipality_id,type,active FROM schools ORDER BY name'),
-      pool.query('SELECT id,name,kind,active FROM languages ORDER BY kind,name'),
+      pool.query('SELECT id,name,kind,variant,active FROM languages ORDER BY kind,name,variant'),
       pool.query('SELECT id,text,dimension,related_career_id,active FROM questions ORDER BY id'),
       pool.query('SELECT id,name,description,holland_code,department,website_url,active FROM careers ORDER BY name'),
       pool.query('SELECT department,question_text,updated_at FROM department_open_questions ORDER BY department'),
@@ -135,20 +136,24 @@ app.get('/api/catalog-version', requireApiKey, async (_req, res) => {
 app.post('/api/catalog-suggestions', requireApiKey, async (req, res) => {
   const kind = req.body?.kind;
   const name = normalizeDisplayName(req.body?.name);
+  const variant = kind !== 'escuela' ? (String(req.body?.variant ?? '').trim() || null) : null;
   const municipalityId = req.body?.municipality_id ? String(req.body.municipality_id) : null;
-  if (!['lengua', 'idioma', 'escuela'].includes(kind) || name.length < 2 || name.length > 200 || (kind === 'escuela' && !municipalityId)) {
+  if (!['lengua', 'idioma', 'escuela'].includes(kind) || name.length < 2 || name.length > 200 || (variant && variant.length > 120) || (kind === 'escuela' && !municipalityId)) {
     return res.status(400).json({ error: 'Sugerencia inválida' });
   }
   try {
-    const existingSql = kind === 'escuela'
-      ? 'SELECT id FROM schools WHERE municipality_id=? AND LOWER(name)=LOWER(?) LIMIT 1'
-      : 'SELECT id FROM languages WHERE kind=? AND LOWER(name)=LOWER(?) LIMIT 1';
-    const [existing] = await pool.execute(existingSql, [kind === 'escuela' ? municipalityId : kind, name]);
+    const [existing] = kind === 'escuela'
+      ? await pool.execute('SELECT id FROM schools WHERE municipality_id=? AND LOWER(name)=LOWER(?) LIMIT 1', [municipalityId, name])
+      : await pool.query(
+          `SELECT id FROM languages WHERE kind=? AND LOWER(name)=LOWER(?)
+             AND ((variant IS NULL AND ? IS NULL) OR LOWER(variant)=LOWER(?)) LIMIT 1`,
+          [kind, name, variant, variant],
+        );
     if (existing.length) return res.status(200).json({ ok: true, already_exists: true });
     await pool.execute(
-      `INSERT INTO catalog_suggestions(kind,name,municipality_id,status) VALUES(?,?,?,'pending')
+      `INSERT INTO catalog_suggestions(kind,name,variant,municipality_id,status) VALUES(?,?,?,?, 'pending')
        ON DUPLICATE KEY UPDATE created_at=created_at`,
-      [kind, name, kind === 'escuela' ? municipalityId : null],
+      [kind, name, variant, kind === 'escuela' ? municipalityId : null],
     );
     notifyAdmins('suggestion-created', { kind, name });
     res.status(201).json({ ok: true });
@@ -201,13 +206,22 @@ app.post('/api/evaluations', requireApiKey, async (req, res) => {
     const [studentInsert] = await connection.execute(
       `INSERT INTO students (local_profile_id,name,age,gender,school_id,school_suggestion_id,state_id,municipality_id)
        VALUES (?,?,?,?,?,?,?,?)`,
-      [student.local_profile_id ?? null, student.name, Number(student.age), student.gender ?? null, resolvedSchoolId, schoolSuggestionId, student.state_id ?? null, student.municipality_id ?? null],
+      [student.local_profile_id ?? null, student.name, Number(student.age), normalizeGender(student.gender), resolvedSchoolId, schoolSuggestionId, student.state_id ?? null, student.municipality_id ?? null],
     );
-    for (const name of Array.isArray(student.languages) ? student.languages : []) {
-      await connection.execute('INSERT INTO student_languages (student_id, kind, name) VALUES (?, ?, ?)', [studentInsert.insertId, 'lengua', String(name)]);
+    // Retrocompatible: cada entrada puede ser un string ("Mixteco") o un objeto ({name, variant}).
+    const languageEntries = (list) => (Array.isArray(list) ? list : [])
+      .map((item) => {
+        if (item && typeof item === 'object') {
+          return { name: String(item.name ?? '').trim(), variant: String(item.variant ?? '').trim() || null };
+        }
+        return { name: String(item ?? '').trim(), variant: null };
+      })
+      .filter((entry) => entry.name);
+    for (const { name, variant } of languageEntries(student.languages)) {
+      await connection.execute('INSERT INTO student_languages (student_id, kind, name, variant) VALUES (?, ?, ?, ?)', [studentInsert.insertId, 'lengua', name, variant]);
     }
-    for (const name of Array.isArray(student.idioms) ? student.idioms : []) {
-      await connection.execute('INSERT INTO student_languages (student_id, kind, name) VALUES (?, ?, ?)', [studentInsert.insertId, 'idioma', String(name)]);
+    for (const { name, variant } of languageEntries(student.idioms)) {
+      await connection.execute('INSERT INTO student_languages (student_id, kind, name, variant) VALUES (?, ?, ?, ?)', [studentInsert.insertId, 'idioma', name, variant]);
     }
     const [evaluationInsert] = await connection.execute(
       `INSERT INTO evaluations
@@ -310,11 +324,41 @@ app.get('/', requireAdmin, async (req, res) => {
   }
 });
 
+// Género: solo las tres formas de la app (sin importar mayúsculas); vacío o
+// desconocido queda NULL («No especificado»), nunca «Otro» por defecto.
+function normalizeGender(value) {
+  const clean = String(value ?? '').trim().toLocaleLowerCase('es-MX');
+  if (clean === 'masculino') return 'Masculino';
+  if (clean === 'femenino') return 'Femenino';
+  if (clean === 'otro') return 'Otro';
+  return null;
+}
+
+// Variante de lengua/idioma: nula = sin variante. El UNIQUE(kind,name,variant)
+// de MySQL no impide duplicar nulos, por eso se verifica aqui (con cuidado de nulos).
+async function assertLanguageUnique(kind, name, variant, excludeId = null) {
+  const cleanKind = String(kind ?? '').trim();
+  const cleanName = String(name ?? '').trim();
+  const cleanVariant = String(variant ?? '').trim() || null;
+  if (!['lengua', 'idioma'].includes(cleanKind)) throw new Error('Selecciona un tipo válido.');
+  if (!cleanName) throw new Error('El nombre es obligatorio.');
+  const [rows] = await pool.query(
+    `SELECT id FROM languages
+     WHERE kind = ? AND LOWER(name) = LOWER(?)
+       AND ((variant IS NULL AND ? IS NULL) OR LOWER(variant) = LOWER(?))
+       ${excludeId ? 'AND id <> ?' : ''}
+     LIMIT 1`,
+    excludeId ? [cleanKind, cleanName, cleanVariant, cleanVariant, excludeId] : [cleanKind, cleanName, cleanVariant, cleanVariant],
+  );
+  if (rows.length) throw new Error('Ya existe esta lengua o idioma con esa variante.');
+  return { kind: cleanKind, name: cleanName, variant: cleanVariant };
+}
+
 const simpleCatalogs = {
   states: { table: 'states', fields: ['id','name','active'] },
   municipalities: { table: 'municipalities', fields: ['id','state_id','name','active'] },
   schools: { table: 'schools', fields: ['id','name','municipality_id','type','active'] },
-  languages: { table: 'languages', fields: ['id','name','kind','active'] },
+  languages: { table: 'languages', fields: ['id','name','kind','variant','active'] },
 };
 
 app.post('/api/admin/catalog/:type', requireAdmin, async (req, res) => {
@@ -368,6 +412,12 @@ app.post('/api/admin/catalog/:type', requireAdmin, async (req, res) => {
     const cfg = simpleCatalogs[type];
     if (!cfg) return res.status(404).json({ error: 'Catálogo no soportado' });
     const values = bodyValues(cfg.fields, req.body);
+    if (type === 'languages') {
+      const checked = await assertLanguageUnique(values.kind, values.name, values.variant);
+      values.kind = checked.kind;
+      values.name = checked.name;
+      values.variant = checked.variant;
+    }
     values.id = generatedCatalogId(type, values.name || values.text);
     const fields = Object.keys(values);
     await pool.execute(`INSERT INTO ${cfg.table} (${fields.join(',')}) VALUES (${fields.map(()=>'?').join(',')})`, fields.map(f => values[f]));
@@ -432,6 +482,15 @@ app.put('/api/admin/catalog/:type/:id', requireAdmin, async (req, res) => {
     const cfg = simpleCatalogs[type];
     if (!cfg) return res.status(404).json({ error: 'Catálogo no soportado' });
     const values = bodyValues(cfg.fields.filter(f => f !== 'id'), req.body);
+    if (type === 'languages') {
+      const [[current]] = await pool.query('SELECT kind,name,variant FROM languages WHERE id = ? LIMIT 1', [id]);
+      if (!current) throw new Error('Registro no encontrado.');
+      const merged = { ...current, ...values };
+      const checked = await assertLanguageUnique(merged.kind, merged.name, merged.variant, id);
+      values.kind = checked.kind;
+      values.name = checked.name;
+      values.variant = checked.variant;
+    }
     const fields = Object.keys(values);
     if (!fields.length) return res.status(400).json({ error: 'Sin cambios' });
     await pool.execute(`UPDATE ${cfg.table} SET ${fields.map(f=>`${f}=?`).join(',')} WHERE id=?`, [...fields.map(f => values[f]), id]);
@@ -511,8 +570,8 @@ app.post('/api/admin/suggestions/:id/:action', requireAdmin, async (req, res) =>
         await connection.execute('UPDATE students SET school_id=?, school_suggestion_id=NULL WHERE school_suggestion_id=?', [schoolId, item.id]);
       } else {
         await connection.execute(
-          'INSERT INTO languages(id,name,kind,active) VALUES(?,?,?,1) ON DUPLICATE KEY UPDATE active=1',
-          [id, item.name, item.kind],
+          'INSERT INTO languages(id,name,kind,variant,active) VALUES(?,?,?,?,1) ON DUPLICATE KEY UPDATE active=1',
+          [id, item.name, item.kind, item.variant ?? null],
         );
       }
       await connection.execute("UPDATE catalog_suggestions SET status='approved',reviewed_at=CURRENT_TIMESTAMP WHERE id=?", [item.id]);
@@ -597,6 +656,7 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
       school: filters.school || null,
       profile: filters.profile || null,
       career: filters.career || null,
+      gender: filters.gender ? (filters.gender === 'sin_dato' ? 'No especificado' : filters.gender) : null,
       from: filters.from || null,
       to: filters.to || null,
     };
@@ -968,6 +1028,7 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
     if (filterLabels.school) scopeParts.push(`plantel «${filterLabels.school}»`);
     if (filterLabels.profile) scopeParts.push(`código Holland «${filterLabels.profile}»`);
     if (filterLabels.career) scopeParts.push(`carrera principal «${filterLabels.career}»`);
+    if (filterLabels.gender) scopeParts.push(`género «${filterLabels.gender}»`);
     if (filterLabels.from || filterLabels.to) {
       const a = filterLabels.from || 'inicio';
       const b = filterLabels.to || 'fecha actual';
@@ -992,45 +1053,80 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
     );
     kpiRow(data.totals ?? {});
 
-    newSection('3. Distribución de carreras recomendadas');
+    newSection('3. Distribución por género');
+    formalParagraph(
+      'La distribución describe a la población de aspirantes del conjunto filtrado según el género registrado en su perfil.',
+    );
+    const genderRows = data.genders ?? [];
+    const genderTotal = Number(data.totals?.total_evaluations || 0);
+    if (genderRows.length && genderTotal > 0) {
+      const genderParts = genderRows.map((r) => `${r.label}: ${r.value} (${((Number(r.value || 0) / genderTotal) * 100).toFixed(1).replace('.', ',')}%)`);
+      formalParagraph(`En el conjunto filtrado, la distribución por género es: ${genderParts.join('; ')}.`);
+    }
+    drawBarChart('Distribución por género', genderRows, { maxBars: 6 });
+
+    newSection('4. Distribución de carreras recomendadas');
     formalParagraph(
       'La gráfica muestra las carreras con mayor frecuencia como recomendación principal. Cada barra representa el número de evaluaciones en las que dicha carrera ocupó el primer lugar del ranking individual.',
     );
     drawBarChart('Carreras más recomendadas', data.careers, { maxBars: 10 });
 
-    newSection('4. Perfiles RIASEC (códigos Holland)');
+    newSection('5. Perfiles RIASEC (códigos Holland)');
     formalParagraph(
       'Los códigos Holland agrupan las tres dimensiones RIASEC predominantes de cada evaluación (Realista, Investigador, Artístico, Social, Emprendedor, Convencional). La distribución permite identificar los perfiles vocacionales más frecuentes en la población filtrada.',
     );
     drawBarChart('Frecuencia de códigos Holland', data.profiles, { maxBars: 10 });
 
-    newSection('5. Afinidad con la carrera principal');
+    newSection('6. Afinidad con la carrera principal');
     formalParagraph(
       'Se agrupan las evaluaciones según el intervalo de afinidad porcentual respecto a la carrera recomendada en primer lugar. Intervalos altos sugieren una coincidencia sólida entre intereses del estudiante y la oferta formativa sugerida.',
     );
     drawBarChart('Distribución por rango de afinidad', data.affinity, { maxBars: 6 });
 
-    newSection('6. Planteles y procedencia');
+    newSection('7. Planteles y procedencia');
     formalParagraph(
       'Se detalla la participación por escuela de procedencia y por municipio/estado, útil para contrastar cobertura territorial y carga de orientación por plantel.',
     );
     drawBarChart('Evaluaciones por escuela', data.schools, { maxBars: 8 });
     drawBarChart('Evaluaciones por municipio / estado', data.provenance, { maxBars: 8 });
 
-    if ((data.languages ?? []).length || (data.idioms ?? []).length) {
-      newSection('7. Lenguas originarias e idiomas');
-      formalParagraph(
-        'Cuando los estudiantes declararon lenguas originarias o idiomas adicionales, se resume su frecuencia en el conjunto filtrado. Estos datos contextualizan la diversidad lingüística de la población atendida.',
-      );
-      if ((data.languages ?? []).length) {
-        drawBarChart('Lenguas originarias declaradas', data.languages, { maxBars: 8 });
+    // La sección 8 siempre se dibuja (como las demás): si no hay declaraciones
+    // muestra «Sin datos» en lugar de saltar de la 7 a la 9.
+    newSection('8. Lenguas originarias e idiomas');
+    formalParagraph(
+      'Cuando los estudiantes declararon lenguas originarias o idiomas adicionales, se resume su frecuencia en el conjunto filtrado. Estos datos contextualizan la diversidad lingüística de la población atendida.',
+    );
+    const variantSummary = data.languageVariantSummary ?? {};
+    const summaryParts = [];
+    // Solo se menciona el tipo que sí tiene declaraciones: en ceros la frase
+    // no aporta y los gráficos ya muestran «Sin datos».
+    if (variantSummary.lengua && ((variantSummary.lengua.con ?? 0) + (variantSummary.lengua.sin ?? 0)) > 0) {
+      summaryParts.push(`las declaraciones de lenguas originarias con variante suman ${variantSummary.lengua.con ?? 0} y sin variante ${variantSummary.lengua.sin ?? 0}`);
+    }
+    if (variantSummary.idioma && ((variantSummary.idioma.con ?? 0) + (variantSummary.idioma.sin ?? 0)) > 0) {
+      summaryParts.push(`las de idiomas adicionales, ${variantSummary.idioma.con ?? 0} con variante y ${variantSummary.idioma.sin ?? 0} sin variante`);
+    }
+    if (summaryParts.length) {
+      formalParagraph(`En el conjunto filtrado, ${summaryParts.join('; ')}.`);
+    }
+    const aggregateByName = (rows) => {
+      const totals = new Map();
+      for (const r of rows || []) {
+        const name = r.name || r.label;
+        totals.set(name, (totals.get(name) || 0) + Number(r.value || 0));
       }
-      if ((data.idioms ?? []).length) {
-        drawBarChart('Idiomas declarados', data.idioms, { maxBars: 8 });
-      }
+      return [...totals.entries()].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value);
+    };
+    drawBarChart('Lenguas originarias declaradas', aggregateByName(data.languages), { maxBars: 8 });
+    if ((data.languages ?? []).some((r) => r.variant)) {
+      drawBarChart('Lenguas originarias declaradas por variante', [...data.languages].sort((a, b) => Number(b.value || 0) - Number(a.value || 0)), { maxBars: 8 });
+    }
+    drawBarChart('Idiomas declarados', aggregateByName(data.idioms), { maxBars: 8 });
+    if ((data.idioms ?? []).some((r) => r.variant)) {
+      drawBarChart('Idiomas declarados por variante', [...data.idioms].sort((a, b) => Number(b.value || 0) - Number(a.value || 0)), { maxBars: 8 });
     }
 
-    newSection('8. Registro detallado de evaluaciones recientes');
+    newSection('9. Registro detallado de evaluaciones recientes');
     formalParagraph(
       'Se listan hasta cuarenta evaluaciones más recientes que cumplen los filtros. Cada fila indica procedencia, plantel, código Holland, carrera principal recomendada, afinidad y fecha de conclusión. Las respuestas abiertas complementarias, de existir, se indican de forma resumida.',
     );

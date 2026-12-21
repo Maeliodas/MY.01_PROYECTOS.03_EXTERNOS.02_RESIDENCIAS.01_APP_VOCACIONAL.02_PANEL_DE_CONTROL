@@ -190,12 +190,35 @@ async function api(url, options = {}) {
   return body;
 }
 
+// «Guardar y agregar otra variante»: guarda y deja listo Nombre/Tipo para la siguiente variante.
+document.addEventListener('click', (event) => {
+  const btn = event.target.closest('.add-another-variant');
+  if (!btn) return;
+  const form = btn.closest('.crud-form');
+  if (!form || form.dataset.editId) return;
+  if (!form.elements.name?.value?.trim()) { form.reportValidity(); return; }
+  form.dataset.keepAdding = '1';
+  form.requestSubmit();
+});
+
+// Sugerencias del Nombre según el tipo elegido (lengua o idioma): se usa la
+// lista predeterminada del navegador (<datalist>), sin CSS propio.
+document.addEventListener('change', (event) => {
+  const select = event.target;
+  if (select.name !== 'kind') return;
+  const form = select.closest('.crud-form[data-type="languages"]');
+  const nameInput = form?.elements?.name;
+  if (nameInput) nameInput.setAttribute('list', select.value === 'idioma' ? 'language-names-idioma' : 'language-names-lengua');
+});
+
 // Crear o actualizar (sin recargar la página).
 document.querySelectorAll('.crud-form').forEach(form => {
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (form.dataset.listening === '1') return;
     const payload = Object.fromEntries(new FormData(form).entries());
+    const keepAdding = form.dataset.keepAdding === '1';
+    delete form.dataset.keepAdding;
     try {
       const id = form.dataset.editId;
       await api(id ? `/api/admin/catalog/${form.dataset.type}/${encodeURIComponent(id)}` : `/api/admin/catalog/${form.dataset.type}`, {
@@ -206,6 +229,15 @@ document.querySelectorAll('.crud-form').forEach(form => {
       const submit = form.querySelector('button[type="submit"]');
       if (submit && submit.dataset.defaultLabel) submit.textContent = submit.dataset.defaultLabel;
       await softRefreshKeepContext();
+      if (keepAdding && !id && form.dataset.type === 'languages') {
+        const fresh = document.querySelector('.crud-form[data-type="languages"]');
+        if (fresh) {
+          if (fresh.elements.kind) fresh.elements.kind.value = payload.kind ?? '';
+          if (fresh.elements.name) fresh.elements.name.value = payload.name ?? '';
+          if (fresh.elements.variant) fresh.elements.variant.value = '';
+          setTimeout(() => fresh.elements.variant?.focus(), 0);
+        }
+      }
     } catch (error) {
       alert(error.message);
     }
@@ -223,6 +255,7 @@ document.querySelectorAll('.edit-record').forEach(button => {
     [...form.elements].forEach(field => {
       if (!field.name || field.type === 'submit') return;
       if (record[field.name] !== undefined && record[field.name] !== null) field.value = record[field.name];
+      if (field.name === 'variant' && !record.variant) field.value = '';
       if (field.name === 'active') field.value = '1';
       if (field.name.startsWith('weight_') && record.weights) field.value = record.weights[field.name.slice(-1)] ?? field.value;
     });
@@ -329,6 +362,73 @@ document.addEventListener('submit', async event => {
   }
 });
 
+// Instancias compartidas para destruir/recrear al aplicar filtros.
+const chartInstances = {};
+
+// Lenguas/idiomas: barras horizontales apiladas por variante. Cada barra es el
+// nombre completo (suma sus variantes); cada segmento es una variante, con
+// «Sin variante» primero y el resto agrupado en «Otras variantes» si son muchas.
+function drawStackedLanguages(id, rows) {
+  if (typeof Chart === 'undefined') return;
+  const el = document.getElementById(id);
+  if (!el) return;
+  const empty = el.parentElement?.querySelector('.chart-empty');
+  const list = rows || [];
+  if (!list.length) {
+    chartInstances[id]?.destroy();
+    delete chartInstances[id];
+    el.hidden = true;
+    if (empty) empty.hidden = false;
+    return;
+  }
+  el.hidden = false;
+  if (empty) empty.hidden = true;
+  chartInstances[id]?.destroy();
+  const palette = ['#1B396A', '#2F6AAE', '#5A8AC0', '#8FA8C8', '#B9C9DE', '#C7D3E8'];
+  const names = [...new Set(list.map((r) => r.name || r.label))];
+  const variantOf = (r) => (r.variant ? String(r.variant) : 'Sin variante');
+  const totalsByVariant = new Map();
+  for (const r of list) {
+    const v = variantOf(r);
+    totalsByVariant.set(v, (totalsByVariant.get(v) || 0) + Number(r.value || 0));
+  }
+  const ranked = [...totalsByVariant.entries()].sort((a, b) => b[1] - a[1]).map(([v]) => v);
+  const keep = new Set(['Sin variante', ...ranked.filter((v) => v !== 'Sin variante').slice(0, 4)]);
+  const bucketOf = (v) => (keep.has(v) ? v : 'Otras variantes');
+  const hasOther = ranked.some((v) => !keep.has(v));
+  const variantOrder = [
+    ...(keep.has('Sin variante') ? ['Sin variante'] : []),
+    ...ranked.filter((v) => v !== 'Sin variante' && keep.has(v)),
+    ...(hasOther ? ['Otras variantes'] : []),
+  ];
+  const datasets = variantOrder.map((variant, idx) => ({
+    label: variant,
+    backgroundColor: palette[idx % palette.length],
+    borderWidth: 0,
+    data: names.map((name) => list
+      .filter((r) => (r.name || r.label) === name && bucketOf(variantOf(r)) === variant)
+      .reduce((sum, r) => sum + Number(r.value || 0), 0)),
+  }));
+  const chart = new Chart(el, {
+    type: 'bar',
+    data: { labels: names, datasets },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 9, usePointStyle: true, color: '#33423a' } },
+        tooltip: { callbacks: { label: (ctx) => ` ${ctx.dataset.label}: ${ctx.parsed.x}` } },
+      },
+      scales: {
+        x: { stacked: true, beginAtZero: true, grid: { color: 'rgba(44,66,54,.08)' }, ticks: { color: '#33423a', precision: 0 } },
+        y: { stacked: true, grid: { display: false }, ticks: { color: '#33423a' } },
+      },
+    },
+  });
+  try { chartInstances[id] = chart; } catch (_) { /* el mapa aun no existe en la primera carga */ }
+}
+
 // Gráficas del tablero.
 if (typeof Chart !== 'undefined') {
   const ink = '#33423a';
@@ -346,8 +446,8 @@ if (typeof Chart !== 'undefined') {
     const el=document.getElementById(id); if(!el)return;
     new Chart(el,{type:'line',data:{labels:(rows||[]).map(x=>x.label),datasets:[{data:(rows||[]).map(x=>x.value),borderColor:'#1B396A',backgroundColor:'rgba(27,57,106,.10)',fill:true,tension:.3,pointRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:ink}},y:{beginAtZero:true,grid:{color:grid},ticks:{color:ink,precision:0}}}}});
   };
-  bar('careerChart',data.careers,true); doughnut('profileChart',data.profiles); line('affinityChart',data.affinity);
-  bar('provenanceChart',data.provenance,true); bar('schoolChart',data.schools,true); doughnut('languageChart',data.languages); doughnut('idiomChart',data.idioms);
+  bar('careerChart',data.careers,true); doughnut('profileChart',data.profiles); doughnut('genderChart',data.genders); line('affinityChart',data.affinity);
+  bar('provenanceChart',data.provenance,true); bar('schoolChart',data.schools,true); drawStackedLanguages('languageChart',data.languages); drawStackedLanguages('idiomChart',data.idioms);
 }
 
 
@@ -377,8 +477,6 @@ if (careerForm) {
 // ═══════════════════════════════════════════════════════════════════════════════
 // Actualización sin recarga + tiempo real + PDF
 // ═══════════════════════════════════════════════════════════════════════════════
-
-const chartInstances = {};
 
 function destroyCharts() {
   Object.values(chartInstances).forEach(c => { try { c.destroy(); } catch (_) {} });
@@ -416,18 +514,19 @@ function renderChartsFromData(payload) {
   };
   bar('careerChart', payload.careers, true);
   doughnut('profileChart', payload.profiles);
+  doughnut('genderChart', payload.genders);
   line('affinityChart', payload.affinity);
   bar('provenanceChart', payload.provenance, true);
   bar('schoolChart', payload.schools, true);
-  doughnut('languageChart', payload.languages);
-  doughnut('idiomChart', payload.idioms);
+  drawStackedLanguages('languageChart', payload.languages);
+  drawStackedLanguages('idiomChart', payload.idioms);
 }
 
 function renderEvaluationRows(evaluations) {
   const tbody = document.getElementById('evaluationRows');
   if (!tbody) return;
   if (!(evaluations || []).length) {
-    tbody.innerHTML = '<tr><td colspan="9" class="empty">No hay evaluaciones para los filtros seleccionados.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="10" class="empty">No hay evaluaciones para los filtros seleccionados.</td></tr>';
     return;
   }
   tbody.innerHTML = evaluations.map(row => {
@@ -442,6 +541,7 @@ function renderEvaluationRows(evaluations) {
     return `<tr>
       <td><strong>${escapeHtml(row.municipality_name ?? 'No especificado')}</strong><small>${escapeHtml(row.state_name ?? '')}</small></td>
       <td>${escapeHtml(row.school_name ?? 'No especificada')}</td>
+      <td>${escapeHtml(row.gender || '—')}</td>
       <td>${escapeHtml(row.lenguas || '—')}</td>
       <td>${escapeHtml(row.idiomas || '—')}</td>
       <td><span class="code">${escapeHtml(row.holland_code || '')}</span></td>
@@ -721,6 +821,7 @@ function rebindCatalogUi() {
     [...form.elements].forEach(field => {
       if (!field.name || field.type === 'submit') return;
       if (record[field.name] !== undefined && record[field.name] !== null) field.value = record[field.name];
+      if (field.name === 'variant' && !record.variant) field.value = '';
       if (field.name === 'active') field.value = '1';
       if (field.name.startsWith('weight_') && record.weights) field.value = record.weights[field.name.slice(-1)] ?? field.value;
     });
@@ -893,7 +994,7 @@ document.addEventListener('click', (event) => {
           const actions = row.status === 'pending'
             ? `<button class="small-btn approve" data-suggestion="${row.id}" data-action="approve">Aprobar</button><button class="small-btn danger" data-suggestion="${row.id}" data-action="reject">Rechazar</button>`
             : '';
-          return `<div class="suggestion-row"><div><span class="pill">${escapeHtml(row.kind || '')}</span><strong>${escapeHtml(row.name || '')}</strong>${row.kind === 'escuela' && row.municipality_name ? `<small>${escapeHtml(row.municipality_name)}${row.state_name ? ', ' + escapeHtml(row.state_name) : ''}</small>` : ''}<small>${escapeHtml(fecha)}</small></div><div><span class="status-label ${escapeHtml(row.status || '')}">${escapeHtml(row.status || '')}</span>${actions}</div></div>`;
+          return `<div class="suggestion-row"><div><span class="pill">${escapeHtml(row.kind || '')}</span><strong>${escapeHtml(row.name || '')}${row.variant ? ` (${escapeHtml(row.variant)})` : ''}</strong>${row.kind === 'escuela' && row.municipality_name ? `<small>${escapeHtml(row.municipality_name)}${row.state_name ? ', ' + escapeHtml(row.state_name) : ''}</small>` : ''}<small>${escapeHtml(fecha)}</small></div><div><span class="status-label ${escapeHtml(row.status || '')}">${escapeHtml(row.status || '')}</span>${actions}</div></div>`;
         }).join('') : `<p class="empty">No hay sugerencias de ${group.title.toLowerCase()}.</p>`;
         return `<div class="card suggestion-group"><div class="suggestion-group-title"><span>${group.icon}</span><div><h3>${group.title}</h3><small>${pending} pendiente(s)</small></div></div>${content}</div>`;
       }).join('');
@@ -991,7 +1092,7 @@ document.addEventListener('click', (event) => {
 // Re-render inicial guardando instancias (para poder destruirlas después)
 if (typeof Chart !== 'undefined' && data && Object.keys(data).length) {
   // Los charts iniciales ya se crearon arriba; registramos referencias si existen
-  ['careerChart','profileChart','affinityChart','provenanceChart','schoolChart','languageChart','idiomChart'].forEach(id => {
+  ['careerChart','profileChart','genderChart','affinityChart','provenanceChart','schoolChart','languageChart','idiomChart'].forEach(id => {
     const el = document.getElementById(id);
     if (el && typeof Chart.getChart === 'function') {
       const existing = Chart.getChart(el);
