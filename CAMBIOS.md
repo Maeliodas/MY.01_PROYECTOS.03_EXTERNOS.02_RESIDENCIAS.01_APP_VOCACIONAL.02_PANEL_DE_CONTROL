@@ -7,7 +7,19 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.12-1 (actual)
+## 1.3.12-2 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **12**, revisión **2**.
+El indicador superior de conexión ya no se queda en «Datos al día» después de aplicar/limpiar filtros si Socket.IO sigue conectado. Al terminar el refresco vuelve a «Tiempo real activo» cuando hay socket o muestra «Datos al día (polling)» cuando se usa el respaldo. El estado ya refleja el transporte real, no solo el resultado de la última consulta.
+
+### Cambios de esta versión
+
+**Frontend**
+- `public/admin.js`: comparte el estado de conexión Socket.IO con `refreshDashboard()` y restaura el mensaje/color correcto al finalizar una actualización.
+
+---
+
+## 1.3.12-1 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **12**, revisión **1**.
 Endurecimiento de producción acotado: JSON seguro para el dashboard contra cierre de `<script>`; arranque fail-closed salvo `NODE_ENV=development` explícito, con secretos auténticos y BD configurada/no-root; host de escucha loopback por defecto; Socket.IO limita el origen a allowlist o mismo origen del proxy y se elimina CORS global; ingesta limita escrituras a 600/IP/10 min y valida longitudes, rangos y cantidades; rate limit de login acota memoria; `/health` devuelve 503 ante caída de BD y los estáticos reciben cabeceras; cookie administrativa ahora es de sesión del navegador, con vencimiento absoluto firmado de 8 horas; `.env` local quedó en permisos 600. Se agregan 8 pruebas automáticas y se requiere Node 20+.

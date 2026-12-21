@@ -2,7 +2,7 @@ const nodeEnv = process.env.NODE_ENV ?? '';
 export const developmentMode = nodeEnv === 'development';
 export const port = Number(process.env.PORT ?? 8080);
 export const host = process.env.HOST ?? (developmentMode ? '0.0.0.0' : '127.0.0.1');
-export const panelVersion = '1.3.12-1';
+export const panelVersion = '1.3.12-2';
 export const apiIngestKey = process.env.API_INGEST_KEY ?? '';
 export const adminUser = process.env.ADMIN_USER ?? '';
 export const adminPassword = process.env.ADMIN_PASSWORD ?? '';

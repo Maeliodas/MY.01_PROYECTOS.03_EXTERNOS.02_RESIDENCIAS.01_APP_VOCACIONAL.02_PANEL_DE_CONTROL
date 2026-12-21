@@ -594,6 +594,9 @@ function syncPdfLink() {
   link.href = q ? `/api/admin/report.pdf?${q}` : '/api/admin/report.pdf';
 }
 
+// El estado de transporte se comparte entre el refresco del dashboard y Socket.IO.
+let socketConnected = false;
+
 async function refreshDashboard(silent = false) {
   const q = currentFilterQuery();
   const url = q ? `/api/dashboard/summary?${q}` : '/api/dashboard/summary';
@@ -616,8 +619,8 @@ async function refreshDashboard(silent = false) {
     }
     const status = document.getElementById('liveStatus');
     if (status) {
-      status.querySelector('span').textContent = 'Datos al día';
-      status.querySelector('i').style.background = '#4a8b5d';
+      status.querySelector('span').textContent = socketConnected ? 'Tiempo real activo' : 'Datos al día (polling)';
+      status.querySelector('i').style.background = socketConnected ? '#4a8b5d' : '#c9a227';
     }
   } catch (err) {
     console.error(err);
@@ -936,7 +939,6 @@ document.addEventListener('click', (event) => {
 // Socket.IO — tiempo real completo + polling de respaldo
 (function initRealtime() {
   const status = document.getElementById('liveStatus');
-  let socketConnected = false;
   let lastEvalCount = null;
   let lastCatalogVersion = null;
   let pollTimer = null;
