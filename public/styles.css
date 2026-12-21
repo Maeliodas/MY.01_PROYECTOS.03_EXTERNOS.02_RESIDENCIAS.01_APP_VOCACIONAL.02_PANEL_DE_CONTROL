@@ -169,3 +169,11 @@ select option:checked{background:var(--blue);color:#fff}
 .btn-secondary:hover{border-color:var(--muted);background:#EEF2F7}
 .catalog-table .group-row td{background:#EEF2F7;color:var(--ink)}
 .catalog-table .variant-row td:first-child{border-left:3px solid #EEF2F7}
+
+/* Sugerencias del catálogo de lenguas: lista propia redondeada (la de <datalist> es del navegador, oscura y cuadrada) */
+.crud-form[data-type="languages"]{position:relative;z-index:70}
+.suggest-wrap{position:relative;display:block}
+.suggest-popup{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:60;max-height:232px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 32px rgba(27,57,106,.20);padding:6px}
+.suggest-option{display:block;width:100%;text-align:left;border:0;background:transparent;padding:8px 10px;border-radius:8px;color:var(--ink);font:inherit;font-size:13px;font-weight:400;cursor:pointer}
+.suggest-option:hover,.suggest-option.is-active{background:#EEF2F7}
+.suggest-empty{padding:8px 10px;color:var(--muted);font-size:13px}

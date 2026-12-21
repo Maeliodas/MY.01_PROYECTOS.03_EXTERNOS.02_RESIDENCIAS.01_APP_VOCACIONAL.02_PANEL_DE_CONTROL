@@ -201,14 +201,89 @@ document.addEventListener('click', (event) => {
   form.requestSubmit();
 });
 
-// Sugerencias del Nombre según el tipo elegido (lengua o idioma).
-document.addEventListener('change', (event) => {
-  const select = event.target;
-  if (select.name !== 'kind') return;
-  const form = select.closest('.crud-form[data-type="languages"]');
-  const nameInput = form?.elements?.name;
-  if (nameInput) nameInput.setAttribute('list', select.value === 'idioma' ? 'language-names-idioma' : 'language-names-lengua');
-});
+// Sugerencias propias para Nombre/Variante: el popup de <datalist> lo dibuja el
+// navegador (oscuro y cuadrado, sin CSS posible); esta lista sigue el diseño del
+// panel (tarjeta redondeada, sombra y hover suave), como el calendario de fechas.
+function initLanguageSuggestions() {
+  if (window.__languageSuggestionsBound) return;
+  window.__languageSuggestionsBound = true;
+  const norm = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const readData = () => {
+    try { return JSON.parse(document.getElementById('language-suggestions-data')?.textContent || '{}'); }
+    catch (_) { return {}; }
+  };
+  const closeAll = (except = null) => {
+    document.querySelectorAll('.suggest-popup').forEach((p) => { if (p !== except) p.hidden = true; });
+  };
+  const render = (input) => {
+    const wrap = input.closest('.suggest-wrap');
+    const popup = wrap?.querySelector('.suggest-popup');
+    if (!wrap || !popup) return;
+    const form = input.closest('.crud-form[data-type="languages"]');
+    const kind = form?.elements?.kind?.value || 'lengua';
+    const data = readData();
+    const source = input.name === 'variant' ? (data.variantes || []) : (data[kind] || []);
+    const q = norm(input.value.trim());
+    const starts = q ? source.filter((v) => norm(v).startsWith(q)) : [];
+    const contains = q ? source.filter((v) => !norm(v).startsWith(q) && norm(v).includes(q)) : [];
+    const matches = (q ? [...starts, ...contains] : source).slice(0, 8);
+    popup.innerHTML = matches.length
+      ? matches.map((v, i) => `<button type="button" class="suggest-option${i === 0 ? ' is-active' : ''}" data-value="${esc(v)}">${esc(v)}</button>`).join('')
+      : '<div class="suggest-empty">Sin coincidencias</div>';
+    wrap.dataset.activeIndex = matches.length ? '0' : '-1';
+    closeAll(popup);
+    popup.hidden = false;
+  };
+  const choose = (wrap, value) => {
+    const input = wrap?.querySelector('.suggest-input');
+    const popup = wrap?.querySelector('.suggest-popup');
+    if (!input) return;
+    input.value = value;
+    if (popup) popup.hidden = true;
+    input.focus();
+  };
+  document.addEventListener('focusin', (event) => {
+    if (event.target.matches?.('.crud-form[data-type="languages"] .suggest-input')) render(event.target);
+  });
+  document.addEventListener('input', (event) => {
+    if (event.target.matches?.('.crud-form[data-type="languages"] .suggest-input')) render(event.target);
+  });
+  document.addEventListener('pointerdown', (event) => {
+    const option = event.target.closest?.('.suggest-option');
+    if (option) { choose(option.closest('.suggest-wrap'), option.dataset.value); return; }
+    if (!event.target.closest?.('.suggest-wrap')) closeAll();
+  });
+  document.addEventListener('keydown', (event) => {
+    const input = event.target;
+    if (!input.matches?.('.crud-form[data-type="languages"] .suggest-input')) return;
+    const wrap = input.closest('.suggest-wrap');
+    const popup = wrap?.querySelector('.suggest-popup');
+    const options = [...(popup?.querySelectorAll('.suggest-option') ?? [])];
+    if (!popup || popup.hidden || !options.length) return;
+    let idx = Number(wrap.dataset.activeIndex || 0);
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      idx = (idx + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length;
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      choose(wrap, options[idx]?.dataset.value ?? '');
+      return;
+    } else if (event.key === 'Escape') {
+      popup.hidden = true;
+      return;
+    } else {
+      return;
+    }
+    wrap.dataset.activeIndex = String(idx);
+    options.forEach((o, i) => o.classList.toggle('is-active', i === idx));
+  });
+  document.addEventListener('focusout', (event) => {
+    const wrap = event.target.closest?.('.suggest-wrap');
+    if (wrap && !wrap.contains(event.relatedTarget)) wrap.querySelector('.suggest-popup').hidden = true;
+  });
+}
+initLanguageSuggestions();
 
 // Crear o actualizar (sin recargar la página).
 document.querySelectorAll('.crud-form').forEach(form => {

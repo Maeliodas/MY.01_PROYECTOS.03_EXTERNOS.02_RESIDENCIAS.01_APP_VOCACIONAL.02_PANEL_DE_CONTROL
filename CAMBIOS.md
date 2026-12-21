@@ -7,7 +7,38 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.7-1 (actual)
+## 1.3.7-3 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **7**, revisión **3**.
+Filtro «Variantes» en el catálogo de lenguas/idiomas por nombre completo (no por fila): **Con variantes** muestra solo los nombres que tienen al menos una variante activa registrada (todas sus filas, incluida la sin variante) y **Sin variantes** solo los que no tienen ninguna — p. ej. Mixteco con Norte/Costa no aparece en «Sin variantes» ni su fila base. Además se corrige la causa de que las sugerencias del alta no aparecieran tras el rediseño: la PWA servía el `admin.js` anterior desde su caché; ahora la caché del service worker es `ittux-admin-v3` y los `.js`/`.css` se sirven con `Cache-Control: no-cache` para revalidarse siempre.
+
+### Cambios de esta versión
+
+**Servidor**
+- `src/services/catalogAdminData.js`: filtro `has_variant=con|sin` con `EXISTS` por `(kind, nombre)` sobre variantes activas.
+- `src/server.js`: `Cache-Control: no-cache` para `.js` y `.css` estáticos.
+
+**Frontend**
+- `views/partials/catalog_languages.ejs`: desplegable «Variantes» (Todas/Con variantes/Sin variantes) junto al de Tipo.
+- `public/sw.js`: caché `ittux-admin-v3` (la anterior servía el JS viejo y las sugerencias nuevas no aparecían).
+
+---
+
+## 1.3.7-2 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **7**, revisión **2**.
+Las sugerencias de Nombre/Variante en el alta de lenguas e idiomas dejan de usar el popup nativo de `<datalist>` (oscuro y cuadrado en Chromium, sin CSS posible) y pasan a una lista propia con el mismo diseño que los desplegables y el calendario: tarjeta blanca redondeada con sombra, opciones con hover suave, navegación con flechas/Enter y cierre con Escape o clic fuera. Las opciones según el tipo (lengua/idioma) salen de un JSON embebido en el propio formulario.
+
+### Cambios de esta versión
+
+**Frontend**
+- `views/partials/catalog_languages.ejs`: fuera los `<datalist>`; Nombre y Variante van en `.suggest-wrap` con su popup, y las listas por tipo viajan en `#language-suggestions-data`.
+- `public/admin.js`: `initLanguageSuggestions()` filtra sin distinguir mayúsculas ni acentos, marca la primera coincidencia y soporta teclado (flechas, Enter, Escape).
+- `public/styles.css`: `.suggest-wrap`, `.suggest-popup`, `.suggest-option` y el formulario de lenguas por encima de la tabla siguiente.
+
+---
+
+## 1.3.7-1 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **7**, revisión **1**.
 Variante opcional para lenguas originarias e idiomas, en el catálogo y en los datos recibidos: una columna nula (`NULL` = sin variante) en `languages`, `student_languages` y `catalog_suggestions`, con una fila por variante en el catálogo. El alta gana sugerencias de nombre según el tipo, sugerencias de variante y el botón «Guardar y agregar otra variante» (conserva nombre y tipo, limpia la variante y le da el foco); la tabla se agrupa por nombre con sus variantes debajo. Editar carga la variante de esa fila (y la limpia si es nula). El snapshot a la app ya incluye `variant`, las sugerencias lo aceptan al aprobar, y la ingesta acepta tanto strings viejos como objetos `{name, variant}`, mostrando en dashboard/PDF «Nombre (Variante)» solo cuando existe. El género queda para una revisión posterior.

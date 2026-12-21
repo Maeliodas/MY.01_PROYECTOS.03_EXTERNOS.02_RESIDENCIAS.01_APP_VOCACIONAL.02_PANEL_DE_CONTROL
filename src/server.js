@@ -47,8 +47,9 @@ app.use(express.static(path.join(__dirname, '../public'), {
   index: false,
   maxAge: '1h',
   setHeaders(res, filePath) {
-    // El service worker debe revalidarse siempre para tomar versiones nuevas.
-    if (filePath.endsWith(`${path.sep}sw.js`)) {
+    // JS/CSS y el service worker se revalidan siempre: si no, la PWA puede
+    // seguir sirviendo el admin.js anterior y los cambios no se ven.
+    if (filePath.endsWith('.js') || filePath.endsWith('.css')) {
       res.setHeader('Cache-Control', 'no-cache');
     }
   },
