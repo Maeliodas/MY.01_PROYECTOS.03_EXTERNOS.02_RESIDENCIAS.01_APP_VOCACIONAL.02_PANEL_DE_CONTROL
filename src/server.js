@@ -1,5 +1,4 @@
 import express from 'express';
-import cors from 'cors';
 import 'dotenv/config';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -9,9 +8,9 @@ import { Server as SocketServer } from 'socket.io';
 import PDFDocument from 'pdfkit';
 import { PassThrough } from 'stream';
 import { pool } from './db.js';
-import { port, host, panelVersion, adminUser, adminPassword } from './config.js';
-import { loginThrottled, registerFailedLogin, clearFailedLogins, requireApiKey, parseCookies, sessionToken, validSession, requireAdmin } from './auth.js';
-import { slug, validateDepartment, generatedCatalogId, bumpCatalogVersion, bodyValues, normalizeDisplayName, readCareerWeights, hollandFromWeights, validateRelatedCareer } from './utils.js';
+import { port, host, panelVersion, adminUser, adminPassword, developmentMode, allowedPanelOrigins } from './config.js';
+import { loginThrottled, registerFailedLogin, clearFailedLogins, requireApiKey, limitApiWrites, parseCookies, sessionToken, validSession, requireAdmin } from './auth.js';
+import { slug, validateDepartment, generatedCatalogId, bumpCatalogVersion, bodyValues, normalizeDisplayName, safeJsonForHtml, validateEvaluationPayload, readCareerWeights, hollandFromWeights, validateRelatedCareer } from './utils.js';
 import { dashboardData } from './services/dashboardData.js';
 import { catalogAdminData } from './services/catalogAdminData.js';
 
@@ -21,7 +20,7 @@ app.disable('x-powered-by');
 app.set('trust proxy', 1);
 const server = http.createServer(app);
 const io = new SocketServer(server, {
-  cors: { origin: true, credentials: true },
+  cors: { origin: developmentMode ? true : (allowedPanelOrigins.length ? allowedPanelOrigins : false), credentials: true },
   path: '/socket.io',
 });
 
@@ -37,27 +36,10 @@ const __dirname = path.dirname(__filename);
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, '../views'));
-app.use(cors());
 app.use(express.json({ limit: '1mb' }));
-app.use(express.urlencoded({ extended: true }));
-app.use(express.static(path.join(__dirname, '../public'), {
-  // Solo public/ es visible por HTTP: src/, views/, sql/, .env y
-  // node_modules jamás salen del servidor.
-  dotfiles: 'deny',
-  index: false,
-  maxAge: '1h',
-  setHeaders(res, filePath) {
-    // JS/CSS y el service worker se revalidan siempre: si no, la PWA puede
-    // seguir sirviendo el admin.js anterior y los cambios no se ven.
-    if (filePath.endsWith('.js') || filePath.endsWith('.css')) {
-      res.setHeader('Cache-Control', 'no-cache');
-    }
-  },
-}));
-// El favicon vive en assets/ (fuera de public/); se sirve solo ese archivo.
-app.get('/assets/favicon.ico', (_req, res) => {
-  res.sendFile(path.join(__dirname, '../assets/favicon.ico'));
-});
+app.use(express.urlencoded({ extended: true, limit: '32kb' }));
+// Aplicar encabezados también a estáticos; antes el middleware iba después de
+// express.static y los archivos servidos directamente se lo saltaban.
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
@@ -65,10 +47,23 @@ app.use((req, res, next) => {
   res.setHeader('Permissions-Policy', 'geolocation=(), camera=(), microphone=()');
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   const proto = req.get('x-forwarded-proto') ?? req.protocol;
-  if (proto === 'https') {
-    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-  }
+  if (proto === 'https') res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   next();
+});
+app.use(express.static(path.join(__dirname, '../public'), {
+  // Solo public/ es visible por HTTP: src/, views/, sql/, .env y
+  // node_modules jamás salen del servidor.
+  dotfiles: 'deny',
+  index: false,
+  maxAge: '1h',
+  setHeaders(res, filePath) {
+    // JS/CSS y service worker siempre revalidan para que la PWA use la versión actual.
+    if (filePath.endsWith('.js') || filePath.endsWith('.css')) res.setHeader('Cache-Control', 'no-cache');
+  },
+}));
+// El favicon vive en assets/ (fuera de public/); se sirve solo ese archivo.
+app.get('/assets/favicon.ico', (_req, res) => {
+  res.sendFile(path.join(__dirname, '../assets/favicon.ico'));
 });
 
 // Verifica si existe una sesión administrativa activa.
@@ -79,8 +74,13 @@ app.get('/api/auth/session', (req, res) => {
 });
 
 app.get('/health', async (_req, res) => {
-  await pool.query('SELECT 1');
-  res.json({ ok: true, service: 'app-vocacional-ittux-panel' });
+  try {
+    await pool.query('SELECT 1');
+    res.json({ ok: true, service: 'app-vocacional-ittux-panel' });
+  } catch (error) {
+    console.error('Health check: base de datos no disponible:', error.message);
+    res.status(503).json({ ok: false, service: 'app-vocacional-ittux-panel' });
+  }
 });
 
 // ---------------------------------------------------------------------------
@@ -133,7 +133,7 @@ app.get('/api/catalog-version', requireApiKey, async (_req, res) => {
   }
 });
 
-app.post('/api/catalog-suggestions', requireApiKey, async (req, res) => {
+app.post('/api/catalog-suggestions', requireApiKey, limitApiWrites, async (req, res) => {
   const kind = req.body?.kind;
   const name = normalizeDisplayName(req.body?.name);
   const variant = kind !== 'escuela' ? (String(req.body?.variant ?? '').trim() || null) : null;
@@ -163,13 +163,12 @@ app.post('/api/catalog-suggestions', requireApiKey, async (req, res) => {
   }
 });
 
-app.post('/api/evaluations', requireApiKey, async (req, res) => {
+app.post('/api/evaluations', requireApiKey, limitApiWrites, async (req, res) => {
   const body = req.body ?? {};
   const student = body.student ?? {};
   const result = body.result ?? {};
-  if (!body.result_id || !body.session_id || !student.name || !student.age || !result.top_career_name) {
-    return res.status(400).json({ error: 'Payload incompleto' });
-  }
+  const validationError = validateEvaluationPayload(body);
+  if (validationError) return res.status(400).json({ error: validationError });
 
   const connection = await pool.getConnection();
   try {
@@ -302,7 +301,9 @@ app.post('/login', (req, res) => {
   // Secure solo cuando la petición llega por HTTPS (req.secure respeta
   // `trust proxy` tras ngrok/Nginx); por HTTP local la cookie sigue usable.
   const secureFlag = req.secure ? '; Secure' : '';
-  res.setHeader('Set-Cookie', `app_vocacional_admin=${encodeURIComponent(sessionToken())}; HttpOnly; SameSite=Lax; Path=/; Max-Age=28800${secureFlag}`);
+  // Sin Max-Age/Expires: cookie de sesión del navegador. El token firmado
+  // mantiene además un vencimiento absoluto de 8 horas (validSession).
+  res.setHeader('Set-Cookie', `app_vocacional_admin=${encodeURIComponent(sessionToken())}; HttpOnly; SameSite=Lax; Path=/${secureFlag}`);
   res.redirect('/');
 });
 app.post('/logout', (req, res) => {
@@ -317,7 +318,25 @@ app.get('/', requireAdmin, async (req, res) => {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     res.setHeader('Pragma', 'no-cache');
     res.setHeader('Expires', '0');
-    res.render('dashboard', { data, catalogs, filters: req.query, panelVersion });
+    const dashboardPayload = {
+      careers: data.careers,
+      schools: data.schools,
+      provenance: data.provenance,
+      profiles: data.profiles,
+      genders: data.genders,
+      affinity: data.affinity,
+      languages: data.languages,
+      idioms: data.idioms,
+      municipalities: catalogs.municipalities,
+      schoolCatalog: catalogs.schools,
+    };
+    res.render('dashboard', {
+      data,
+      catalogs,
+      filters: req.query,
+      panelVersion,
+      dashboardJson: safeJsonForHtml(dashboardPayload),
+    });
   } catch (error) {
     console.error(error);
     res.status(500).send('No fue posible cargar el panel.');
@@ -1253,7 +1272,18 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
 
 // ─── Socket.IO: salas de administradores ──────────────────────────────────────
 io.use((socket, next) => {
-  // Autenticación simple por cookie de sesión (mismo token que requireAdmin)
+  // Fuera de desarrollo, aceptar solo el origen configurado o el mismo origen
+  // que anuncia el proxy; evita el acceso cruzado a Socket.IO desde otros sitios.
+  const origin = socket.handshake.headers.origin;
+  const forwardedHost = String(socket.handshake.headers['x-forwarded-host'] ?? socket.handshake.headers.host ?? '').split(',')[0].trim();
+  const forwardedProto = String(socket.handshake.headers['x-forwarded-proto'] ?? (socket.request.socket.encrypted ? 'https' : 'http')).split(',')[0].trim();
+  const sameOrigin = origin && forwardedHost && origin === `${forwardedProto}://${forwardedHost}`;
+  const originAllowed = origin && (allowedPanelOrigins.includes(origin) || sameOrigin);
+  if (!developmentMode && !originAllowed) return next(new Error('Origen no autorizado'));
+  if (developmentMode && origin && allowedPanelOrigins.length && !allowedPanelOrigins.includes(origin)) {
+    return next(new Error('Origen no autorizado'));
+  }
+  // Autenticación por cookie de sesión (mismo token que requireAdmin).
   const cookieHeader = socket.handshake.headers.cookie ?? '';
   const cookies = Object.fromEntries(
     String(cookieHeader).split(';').map(v => v.trim()).filter(Boolean).map(v => {
@@ -1262,10 +1292,8 @@ io.use((socket, next) => {
     }),
   );
   const token = cookies.app_vocacional_admin;
-  if (!adminUser || !adminPassword) {
-    // Sin credenciales configuradas, permitir (modo desarrollo)
-    return next();
-  }
+  if ((!adminUser || !adminPassword) && developmentMode) return next();
+  if (!adminUser || !adminPassword) return next(new Error('Acceso administrativo no configurado'));
   if (token && validSession(token)) return next();
   return next(new Error('No autorizado'));
 });

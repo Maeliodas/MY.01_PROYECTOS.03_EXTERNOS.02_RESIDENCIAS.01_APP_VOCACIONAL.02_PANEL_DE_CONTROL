@@ -7,7 +7,46 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.10-1 (actual)
+## 1.3.12-1 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **12**, revisión **1**.
+Endurecimiento de producción acotado: JSON seguro para el dashboard contra cierre de `<script>`; arranque fail-closed salvo `NODE_ENV=development` explícito, con secretos auténticos y BD configurada/no-root; host de escucha loopback por defecto; Socket.IO limita el origen a allowlist o mismo origen del proxy y se elimina CORS global; ingesta limita escrituras a 600/IP/10 min y valida longitudes, rangos y cantidades; rate limit de login acota memoria; `/health` devuelve 503 ante caída de BD y los estáticos reciben cabeceras; cookie administrativa ahora es de sesión del navegador, con vencimiento absoluto firmado de 8 horas; `.env` local quedó en permisos 600. Se agregan 8 pruebas automáticas y se requiere Node 20+.
+
+### Cambios de esta versión
+
+**Seguridad / servidor**
+- `src/utils.js` y `views/dashboard.ejs`: `safeJsonForHtml()` escapa caracteres HTML del JSON embebido; `validateEvaluationPayload()` rechaza payloads excesivos o fuera de esquema sin dejar de aceptar strings viejos y objetos con variantes.
+- `src/config.js`: solo `NODE_ENV=development` habilita los bypass de desarrollo; en cualquier otro modo exige credenciales y conexión DB reales, rechaza placeholders y usuario `root`; host predeterminado `127.0.0.1`.
+- `src/auth.js`: comparación de API key con `timingSafeEqual`, límites de escritura y limpieza acotada de contadores de login.
+- `src/server.js`: CORS global eliminado; Socket.IO valida el origen; rate limits en sugerencias/evaluaciones; health maneja indisponibilidad DB; headers se aplican antes de servir estáticos.
+
+**Pruebas / operación**
+- `test/config.test.js`, `test/security.test.js`, `test/rate-limit.test.js`; `npm test`.
+- `package.json`/lock: Node >=20, se elimina CORS directo.
+- `.env.example` y `README.md`: configuración fail-closed, proxy/orígenes, cuenta DB no root y despliegue físico.
+- `.env` local no versionado, permisos 600. `public/sw.js`: caché `ittux-admin-v8`.
+
+---
+
+## 1.3.11-1 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **11**, revisión **1**.
+Endurecimiento previo a producción sin reescribir rutas ni cambiar el esquema: (1) el JSON incrustado en el dashboard escapa `<`, `>` y `&`, impidiendo que valores de la app (por ejemplo, el nombre de carrera) cierren el `<script>`; (2) el modo abierto solo existe con `NODE_ENV=development` explícito; en cualquier otro modo el arranque exige secretos reales, BD configurada y usuario de BD distinto de `root`, y escucha en loopback por defecto; (3) se retiró CORS global, Socket.IO valida el origen contra la lista configurada o el origen del proxy; (4) ingesta valida longitudes, rangos y tamaños y limita escrituras a 600 por IP/10 min; (5) health captura fallos de BD y los estáticos reciben cabeceras de seguridad; (6) agregadas pruebas `node:test` para serialización segura, validación/compatibilidad de payload, configuración cerrada y rate limit. El `.env` local quedó con permisos `600`; no se versiona.
+
+### Cambios de esta versión
+
+**Seguridad / servidor**
+- `src/utils.js` y `views/dashboard.ejs`: `safeJsonForHtml()` para JSON dentro de script y `validateEvaluationPayload()` para la ingesta.
+- `src/config.js`: desarrollo abierto solo con modo explícito; fuera de él exige configuración auténtica y cuenta de BD no root; loopback como host por defecto.
+- `src/auth.js`: no hay bypass sin claves fuera de desarrollo; límite básico de escrituras y limpieza de IPs antiguas del freno de login.
+- `src/server.js`: retiro de CORS global; allowlist/verificación de origen para Socket.IO; rate limit de sugerencias/evaluaciones; headers antes de estáticos; health con respuesta 503 ante caída de BD.
+- `package.json`/`package-lock.json`: se elimina CORS directo, se añade `npm test`; `test/` cubre seguridad/configuración/ingesta.
+- `.env.example` y `README.md`: modo production, origen del panel, loopback, cuenta DB no root y despliegue físico detrás de proxy.
+- `public/sw.js`: caché `ittux-admin-v8`.
+
+---
+
+## 1.3.10-1 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **10**, revisión **1**.
 El dashboard deja de terminar con una tarjeta «Idiomas» sola. «Lenguas originarias» e «Idiomas adicionales» se agrupan en una tarjeta de ancho completo «Diversidad lingüística», con sus dos gráficas lado a lado (en móvil, una debajo de otra) y un estado «Sin datos para los filtros seleccionados» en lugar de ejes vacíos. «Escuelas» también ocupa el ancho completo para cerrar la cuadrícula de forma simétrica: carreras, escuelas y diversidad lingüística son tarjetas destacadas; las otras gráficas forman dos parejas. Se incluye `genders` en los datos iniciales embebidos para que la dona de género también arranque con datos, no solo tras refrescar.

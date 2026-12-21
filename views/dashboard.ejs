@@ -180,7 +180,7 @@
     </div>
   </div>
 
-  <script id="dashboard-data" type="application/json"><%- JSON.stringify({careers:data.careers,schools:data.schools,provenance:data.provenance,profiles:data.profiles,genders:data.genders,affinity:data.affinity,languages:data.languages,idioms:data.idioms,municipalities:catalogs.municipalities,schoolCatalog:catalogs.schools}) %></script>
+  <script id="dashboard-data" type="application/json"><%- dashboardJson %></script>
   <script src="/socket.io/socket.io.js"></script>
   <script src="/admin.js"></script>
   <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){})}</script>
