@@ -7,7 +7,25 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.8-3 (actual)
+## 1.3.9-1 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **9**, revisión **1**.
+El género, que el panel ya recibía y guardaba, ahora se muestra y se filtra en todo el panel. En el dashboard: desplegable *Género* (Masculino/Femenino/Otro/No especificado), columna *Género* en la tabla de registros y tarjeta nueva «Género» (dona) junto a Perfiles Holland. En el PDF: sección nueva **3. Distribución por género** justo después de Indicadores generales (las secciones siguientes se renumeran hasta la 9), con resumen en conteos/porcentajes y gráfico de barras, siempre visible aunque no haya datos; el género aplicado también se menciona en el alcance. La ingesta normaliza el valor a las tres formas de la app y lo desconocido/vacío queda sin dato (no «Otro»). De paso, la plantilla de sugerencias en vivo ahora también muestra la variante junto al nombre.
+
+### Cambios de esta versión
+
+**Servidor**
+- `src/server.js`: `normalizeGender()` en la ingesta; sección 3 del PDF (resumen con porcentajes + barras) y renumeración de las secciones 4–9; el filtro de género se nombra en el alcance del reporte.
+- `src/services/dashboardData.js`: filtro `gender` (incl. `sin_dato` para nulos/vacíos), serie `genders` para la gráfica y `s.gender` en los registros.
+
+**Frontend**
+- `views/dashboard.ejs`: desplegable de género, tarjeta «Género» y columna en la tabla de registros.
+- `public/admin.js`: dona de género en carga inicial y refrescos (registrada para destruirse al refrescar), columna de género al repintar filas y variante en la plantilla de sugerencias en vivo.
+- `public/sw.js`: caché `ittux-admin-v6`.
+
+---
+
+## 1.3.8-3 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **8**, revisión **3**.
 Limpieza de la sección 7 del PDF: la frase resumen «En el conjunto filtrado, las declaraciones … suman 0» ya no aparece cuando no aporta — solo se incluye por cada tipo (lenguas/idiomas) que sí tenga declaraciones. Los «Sin datos para los filtros seleccionados» de cada gráfico se conservan, para que la ausencia de datos no parezca un fallo silencioso.

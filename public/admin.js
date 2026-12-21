@@ -432,7 +432,7 @@ if (typeof Chart !== 'undefined') {
     const el=document.getElementById(id); if(!el)return;
     new Chart(el,{type:'line',data:{labels:(rows||[]).map(x=>x.label),datasets:[{data:(rows||[]).map(x=>x.value),borderColor:'#1B396A',backgroundColor:'rgba(27,57,106,.10)',fill:true,tension:.3,pointRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:ink}},y:{beginAtZero:true,grid:{color:grid},ticks:{color:ink,precision:0}}}}});
   };
-  bar('careerChart',data.careers,true); doughnut('profileChart',data.profiles); line('affinityChart',data.affinity);
+  bar('careerChart',data.careers,true); doughnut('profileChart',data.profiles); doughnut('genderChart',data.genders); line('affinityChart',data.affinity);
   bar('provenanceChart',data.provenance,true); bar('schoolChart',data.schools,true); drawStackedLanguages('languageChart',data.languages); drawStackedLanguages('idiomChart',data.idioms);
 }
 
@@ -502,6 +502,7 @@ function renderChartsFromData(payload) {
   };
   bar('careerChart', payload.careers, true);
   doughnut('profileChart', payload.profiles);
+  doughnut('genderChart', payload.genders);
   line('affinityChart', payload.affinity);
   bar('provenanceChart', payload.provenance, true);
   bar('schoolChart', payload.schools, true);
@@ -513,7 +514,7 @@ function renderEvaluationRows(evaluations) {
   const tbody = document.getElementById('evaluationRows');
   if (!tbody) return;
   if (!(evaluations || []).length) {
-    tbody.innerHTML = '<tr><td colspan="9" class="empty">No hay evaluaciones para los filtros seleccionados.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="10" class="empty">No hay evaluaciones para los filtros seleccionados.</td></tr>';
     return;
   }
   tbody.innerHTML = evaluations.map(row => {
@@ -528,6 +529,7 @@ function renderEvaluationRows(evaluations) {
     return `<tr>
       <td><strong>${escapeHtml(row.municipality_name ?? 'No especificado')}</strong><small>${escapeHtml(row.state_name ?? '')}</small></td>
       <td>${escapeHtml(row.school_name ?? 'No especificada')}</td>
+      <td>${escapeHtml(row.gender || '—')}</td>
       <td>${escapeHtml(row.lenguas || '—')}</td>
       <td>${escapeHtml(row.idiomas || '—')}</td>
       <td><span class="code">${escapeHtml(row.holland_code || '')}</span></td>
@@ -980,7 +982,7 @@ document.addEventListener('click', (event) => {
           const actions = row.status === 'pending'
             ? `<button class="small-btn approve" data-suggestion="${row.id}" data-action="approve">Aprobar</button><button class="small-btn danger" data-suggestion="${row.id}" data-action="reject">Rechazar</button>`
             : '';
-          return `<div class="suggestion-row"><div><span class="pill">${escapeHtml(row.kind || '')}</span><strong>${escapeHtml(row.name || '')}</strong>${row.kind === 'escuela' && row.municipality_name ? `<small>${escapeHtml(row.municipality_name)}${row.state_name ? ', ' + escapeHtml(row.state_name) : ''}</small>` : ''}<small>${escapeHtml(fecha)}</small></div><div><span class="status-label ${escapeHtml(row.status || '')}">${escapeHtml(row.status || '')}</span>${actions}</div></div>`;
+          return `<div class="suggestion-row"><div><span class="pill">${escapeHtml(row.kind || '')}</span><strong>${escapeHtml(row.name || '')}${row.variant ? ` (${escapeHtml(row.variant)})` : ''}</strong>${row.kind === 'escuela' && row.municipality_name ? `<small>${escapeHtml(row.municipality_name)}${row.state_name ? ', ' + escapeHtml(row.state_name) : ''}</small>` : ''}<small>${escapeHtml(fecha)}</small></div><div><span class="status-label ${escapeHtml(row.status || '')}">${escapeHtml(row.status || '')}</span>${actions}</div></div>`;
         }).join('') : `<p class="empty">No hay sugerencias de ${group.title.toLowerCase()}.</p>`;
         return `<div class="card suggestion-group"><div class="suggestion-group-title"><span>${group.icon}</span><div><h3>${group.title}</h3><small>${pending} pendiente(s)</small></div></div>${content}</div>`;
       }).join('');
@@ -1078,7 +1080,7 @@ document.addEventListener('click', (event) => {
 // Re-render inicial guardando instancias (para poder destruirlas después)
 if (typeof Chart !== 'undefined' && data && Object.keys(data).length) {
   // Los charts iniciales ya se crearon arriba; registramos referencias si existen
-  ['careerChart','profileChart','affinityChart','provenanceChart','schoolChart','languageChart','idiomChart'].forEach(id => {
+  ['careerChart','profileChart','genderChart','affinityChart','provenanceChart','schoolChart','languageChart','idiomChart'].forEach(id => {
     const el = document.getElementById(id);
     if (el && typeof Chart.getChart === 'function') {
       const existing = Chart.getChart(el);

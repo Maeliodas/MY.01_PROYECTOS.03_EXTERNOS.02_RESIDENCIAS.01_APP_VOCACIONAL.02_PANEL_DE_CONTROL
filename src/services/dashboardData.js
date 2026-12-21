@@ -9,6 +9,8 @@ export function buildEvaluationFilter(query) {
   push('s.school_id = ?', query.school);
   push('e.holland_code = ?', query.profile);
   push('e.top_career_id = ?', query.career);
+  if (['Masculino', 'Femenino', 'Otro'].includes(query.gender)) push('s.gender = ?', query.gender);
+  if (query.gender === 'sin_dato') clauses.push("(s.gender IS NULL OR s.gender = '')");
   // Calidad analítica (opcional, sin borrar datos): primer test por perfil local y fuera perfiles planos.
   if (query.first_only) {
     clauses.push("(s.local_profile_id IS NULL OR e.id IN (SELECT MIN(e2.id) FROM evaluations e2 JOIN students s2 ON s2.id = e2.student_id WHERE s2.local_profile_id IS NOT NULL GROUP BY s2.local_profile_id))");
@@ -79,6 +81,7 @@ export async function dashboardData(query = {}) {
   const [schools] = await pool.query(`SELECT COALESCE(sc.name,cs.name,'No especificada') label, COUNT(*) value ${base} ${where} GROUP BY COALESCE(sc.name,cs.name,'No especificada') ORDER BY value DESC LIMIT 10`, params);
   const [provenance] = await pool.query(`SELECT CONCAT(COALESCE(m.name,pm.name,'No especificado'), ', ', COALESCE(st.name,pst.name,'No especificado')) label, COUNT(*) value ${base} ${where} GROUP BY CONCAT(COALESCE(m.name,pm.name,'No especificado'), ', ', COALESCE(st.name,pst.name,'No especificado')) ORDER BY value DESC LIMIT 10`, params);
   const [profiles] = await pool.query(`SELECT e.holland_code label, COUNT(*) value ${base} ${where} GROUP BY e.holland_code ORDER BY value DESC LIMIT 10`, params);
+  const [genders] = await pool.query(`SELECT COALESCE(NULLIF(s.gender,''),'No especificado') label, COUNT(*) value ${base} ${where} GROUP BY label ORDER BY value DESC`, params);
   const [affinity] = await pool.query(
     `SELECT CASE WHEN e.top_career_affinity < 50 THEN 'Menos de 50%' WHEN e.top_career_affinity < 65 THEN '50–64%' WHEN e.top_career_affinity < 80 THEN '65–79%' WHEN e.top_career_affinity < 90 THEN '80–89%' ELSE '90–100%' END label,
             COUNT(*) value,
@@ -114,7 +117,7 @@ export async function dashboardData(query = {}) {
   // de SQL mode o por no tener lenguas/idiomas asociados.
   const [recentEvaluations] = await pool.query(
     `SELECT e.id,COALESCE(st.name,pst.name) state_name,COALESCE(m.name,pm.name) municipality_name,COALESCE(sc.name,cs.name) school_name,e.holland_code,
-            e.top_career_name,e.top_career_affinity,e.completed_at,
+            s.gender,e.top_career_name,e.top_career_affinity,e.completed_at,
             (SELECT GROUP_CONCAT(DISTINCT CASE WHEN sl.variant IS NOT NULL AND sl.variant <> '' THEN CONCAT(sl.name,' (',sl.variant,')') ELSE sl.name END ORDER BY sl.name SEPARATOR ', ')
                FROM student_languages sl WHERE sl.student_id=s.id AND sl.kind='lengua') lenguas,
             (SELECT GROUP_CONCAT(DISTINCT CASE WHEN sl.variant IS NOT NULL AND sl.variant <> '' THEN CONCAT(sl.name,' (',sl.variant,')') ELSE sl.name END ORDER BY sl.name SEPARATOR ', ')
@@ -147,5 +150,5 @@ export async function dashboardData(query = {}) {
     answersByEvaluation[row.evaluation_id].push(row);
   }
   for (const row of recentEvaluations) row.open_answers = answersByEvaluation[row.id] ?? [];
-  return { totals, careers, schools, provenance, profiles, affinity, languages, idioms, languageVariantSummary, evaluations: recentEvaluations };
+  return { totals, careers, schools, provenance, profiles, genders, affinity, languages, idioms, languageVariantSummary, evaluations: recentEvaluations };
 }

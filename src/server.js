@@ -206,7 +206,7 @@ app.post('/api/evaluations', requireApiKey, async (req, res) => {
     const [studentInsert] = await connection.execute(
       `INSERT INTO students (local_profile_id,name,age,gender,school_id,school_suggestion_id,state_id,municipality_id)
        VALUES (?,?,?,?,?,?,?,?)`,
-      [student.local_profile_id ?? null, student.name, Number(student.age), student.gender ?? null, resolvedSchoolId, schoolSuggestionId, student.state_id ?? null, student.municipality_id ?? null],
+      [student.local_profile_id ?? null, student.name, Number(student.age), normalizeGender(student.gender), resolvedSchoolId, schoolSuggestionId, student.state_id ?? null, student.municipality_id ?? null],
     );
     // Retrocompatible: cada entrada puede ser un string ("Mixteco") o un objeto ({name, variant}).
     const languageEntries = (list) => (Array.isArray(list) ? list : [])
@@ -323,6 +323,16 @@ app.get('/', requireAdmin, async (req, res) => {
     res.status(500).send('No fue posible cargar el panel.');
   }
 });
+
+// Género: solo las tres formas de la app (sin importar mayúsculas); vacío o
+// desconocido queda NULL («No especificado»), nunca «Otro» por defecto.
+function normalizeGender(value) {
+  const clean = String(value ?? '').trim().toLocaleLowerCase('es-MX');
+  if (clean === 'masculino') return 'Masculino';
+  if (clean === 'femenino') return 'Femenino';
+  if (clean === 'otro') return 'Otro';
+  return null;
+}
 
 // Variante de lengua/idioma: nula = sin variante. El UNIQUE(kind,name,variant)
 // de MySQL no impide duplicar nulos, por eso se verifica aqui (con cuidado de nulos).
@@ -646,6 +656,7 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
       school: filters.school || null,
       profile: filters.profile || null,
       career: filters.career || null,
+      gender: filters.gender ? (filters.gender === 'sin_dato' ? 'No especificado' : filters.gender) : null,
       from: filters.from || null,
       to: filters.to || null,
     };
@@ -1017,6 +1028,7 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
     if (filterLabels.school) scopeParts.push(`plantel «${filterLabels.school}»`);
     if (filterLabels.profile) scopeParts.push(`código Holland «${filterLabels.profile}»`);
     if (filterLabels.career) scopeParts.push(`carrera principal «${filterLabels.career}»`);
+    if (filterLabels.gender) scopeParts.push(`género «${filterLabels.gender}»`);
     if (filterLabels.from || filterLabels.to) {
       const a = filterLabels.from || 'inicio';
       const b = filterLabels.to || 'fecha actual';
@@ -1041,34 +1053,46 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
     );
     kpiRow(data.totals ?? {});
 
-    newSection('3. Distribución de carreras recomendadas');
+    newSection('3. Distribución por género');
+    formalParagraph(
+      'La distribución describe a la población de aspirantes del conjunto filtrado según el género registrado en su perfil.',
+    );
+    const genderRows = data.genders ?? [];
+    const genderTotal = Number(data.totals?.total_evaluations || 0);
+    if (genderRows.length && genderTotal > 0) {
+      const genderParts = genderRows.map((r) => `${r.label}: ${r.value} (${((Number(r.value || 0) / genderTotal) * 100).toFixed(1).replace('.', ',')}%)`);
+      formalParagraph(`En el conjunto filtrado, la distribución por género es: ${genderParts.join('; ')}.`);
+    }
+    drawBarChart('Distribución por género', genderRows, { maxBars: 6 });
+
+    newSection('4. Distribución de carreras recomendadas');
     formalParagraph(
       'La gráfica muestra las carreras con mayor frecuencia como recomendación principal. Cada barra representa el número de evaluaciones en las que dicha carrera ocupó el primer lugar del ranking individual.',
     );
     drawBarChart('Carreras más recomendadas', data.careers, { maxBars: 10 });
 
-    newSection('4. Perfiles RIASEC (códigos Holland)');
+    newSection('5. Perfiles RIASEC (códigos Holland)');
     formalParagraph(
       'Los códigos Holland agrupan las tres dimensiones RIASEC predominantes de cada evaluación (Realista, Investigador, Artístico, Social, Emprendedor, Convencional). La distribución permite identificar los perfiles vocacionales más frecuentes en la población filtrada.',
     );
     drawBarChart('Frecuencia de códigos Holland', data.profiles, { maxBars: 10 });
 
-    newSection('5. Afinidad con la carrera principal');
+    newSection('6. Afinidad con la carrera principal');
     formalParagraph(
       'Se agrupan las evaluaciones según el intervalo de afinidad porcentual respecto a la carrera recomendada en primer lugar. Intervalos altos sugieren una coincidencia sólida entre intereses del estudiante y la oferta formativa sugerida.',
     );
     drawBarChart('Distribución por rango de afinidad', data.affinity, { maxBars: 6 });
 
-    newSection('6. Planteles y procedencia');
+    newSection('7. Planteles y procedencia');
     formalParagraph(
       'Se detalla la participación por escuela de procedencia y por municipio/estado, útil para contrastar cobertura territorial y carga de orientación por plantel.',
     );
     drawBarChart('Evaluaciones por escuela', data.schools, { maxBars: 8 });
     drawBarChart('Evaluaciones por municipio / estado', data.provenance, { maxBars: 8 });
 
-    // La sección 7 siempre se dibuja (como las demás): si no hay declaraciones
-    // muestra «Sin datos» en lugar de saltar de la 6 a la 8.
-    newSection('7. Lenguas originarias e idiomas');
+    // La sección 8 siempre se dibuja (como las demás): si no hay declaraciones
+    // muestra «Sin datos» en lugar de saltar de la 7 a la 9.
+    newSection('8. Lenguas originarias e idiomas');
     formalParagraph(
       'Cuando los estudiantes declararon lenguas originarias o idiomas adicionales, se resume su frecuencia en el conjunto filtrado. Estos datos contextualizan la diversidad lingüística de la población atendida.',
     );
@@ -1102,7 +1126,7 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
       drawBarChart('Idiomas declarados por variante', [...data.idioms].sort((a, b) => Number(b.value || 0) - Number(a.value || 0)), { maxBars: 8 });
     }
 
-    newSection('8. Registro detallado de evaluaciones recientes');
+    newSection('9. Registro detallado de evaluaciones recientes');
     formalParagraph(
       'Se listan hasta cuarenta evaluaciones más recientes que cumplen los filtros. Cada fila indica procedencia, plantel, código Holland, carrera principal recomendada, afinidad y fecha de conclusión. Las respuestas abiertas complementarias, de existir, se indican de forma resumida.',
     );

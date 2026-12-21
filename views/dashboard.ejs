@@ -63,6 +63,9 @@
             <label>Carrera
               <select name="career"><option value="">Todas</option><% for (const row of catalogs.careers ?? []) { if(row.active) { %><option value="<%= row.id %>" <%= filters.career===row.id?'selected':'' %>><%= row.name %></option><% } } %></select>
             </label>
+            <label>Género
+              <select name="gender"><option value="">Todos</option><option value="Masculino"<%= filters.gender==='Masculino'?' selected':'' %>>Masculino</option><option value="Femenino"<%= filters.gender==='Femenino'?' selected':'' %>>Femenino</option><option value="Otro"<%= filters.gender==='Otro'?' selected':'' %>>Otro</option><option value="sin_dato"<%= filters.gender==='sin_dato'?' selected':'' %>>No especificado</option></select>
+            </label>
             <label>Lengua originaria
               <select name="lengua_variante"><option value="">Todas</option><option value="con"<%= filters.lengua_variante==='con'?' selected':'' %>>Con variante</option><option value="sin"<%= filters.lengua_variante==='sin'?' selected':'' %>>Sin variante</option><option value="ninguna"<%= filters.lengua_variante==='ninguna'?' selected':'' %>>No declara</option></select>
             </label>
@@ -99,6 +102,7 @@
         <section class="dashboard-grid">
           <article class="card span-2"><div class="card-head"><div><h3>Carreras recomendadas</h3><p>Distribución de recomendaciones principales</p></div></div><div class="chart chart-wide"><canvas id="careerChart"></canvas></div></article>
           <article class="card"><div class="card-head"><div><h3>Perfiles Holland</h3><p>Frecuencia por código</p></div></div><div class="chart"><canvas id="profileChart"></canvas></div></article>
+          <article class="card"><div class="card-head"><div><h3>Género</h3><p>Distribución de aspirantes</p></div></div><div class="chart"><canvas id="genderChart"></canvas></div></article>
           <article class="card"><div class="card-head"><div><h3>Rangos de afinidad</h3><p>Concentración porcentual</p></div></div><div class="chart"><canvas id="affinityChart"></canvas></div></article>
           <article class="card"><div class="card-head"><div><h3>Procedencia</h3><p>Municipio y estado</p></div></div><div class="chart"><canvas id="provenanceChart"></canvas></div></article>
           <article class="card"><div class="card-head"><div><h3>Escuelas</h3><p>Procedencias con mayor participación</p></div></div><div class="chart"><canvas id="schoolChart"></canvas></div></article>
@@ -108,9 +112,9 @@
 
         <section class="records card">
           <div class="records-head"><div><p class="eyebrow">EVALUACIONES</p><h2>Registros</h2><p>Procedencia, escuela, lenguas, idioma, perfil, carrera, afinidad y fecha.</p></div><label class="search">Buscar<input id="tableSearch" type="search" placeholder="Escuela, municipio, carrera…"></label></div>
-          <div class="table-wrap"><table><thead><tr><th>Procedencia</th><th>Escuela</th><th>Lenguas</th><th>Idioma</th><th>Perfil</th><th>Carrera recomendada</th><th>Afinidad</th><th>Fecha</th><th>Respuestas</th></tr></thead><tbody id="evaluationRows">
-          <% for (const row of data.evaluations ?? []) { %><tr><td><strong><%= row.municipality_name ?? 'No especificado' %></strong><small><%= row.state_name ?? '' %></small></td><td><%= row.school_name ?? 'No especificada' %></td><td><%= row.lenguas || '—' %></td><td><%= row.idiomas || '—' %></td><td><span class="code"><%= row.holland_code %></span></td><td><%= row.top_career_name %></td><td><span class="affinity"><%= Number(row.top_career_affinity ?? 0).toFixed(1) %>%</span></td><td><%= new Date(row.completed_at).toLocaleDateString('es-MX',{day:'2-digit',month:'short',year:'numeric'}) %></td><td><% if((row.open_answers??[]).length){ %><details class="open-answer-details"><summary>Ver <%= row.open_answers.length %></summary><div class="open-answer-list"><% for(const a of row.open_answers){ %><article><strong><%= a.career_name %></strong><small><%= a.question_text || 'Pregunta complementaria' %></small><p><%= a.answer %></p></article><% } %></div></details><% } else { %>—<% } %></td></tr><% } %>
-          <% if (!(data.evaluations ?? []).length) { %><tr><td colspan="9" class="empty">No hay evaluaciones para los filtros seleccionados.</td></tr><% } %>
+          <div class="table-wrap"><table><thead><tr><th>Procedencia</th><th>Escuela</th><th>Género</th><th>Lenguas</th><th>Idioma</th><th>Perfil</th><th>Carrera recomendada</th><th>Afinidad</th><th>Fecha</th><th>Respuestas</th></tr></thead><tbody id="evaluationRows">
+          <% for (const row of data.evaluations ?? []) { %><tr><td><strong><%= row.municipality_name ?? 'No especificado' %></strong><small><%= row.state_name ?? '' %></small></td><td><%= row.school_name ?? 'No especificada' %></td><td><%= row.gender || '—' %></td><td><%= row.lenguas || '—' %></td><td><%= row.idiomas || '—' %></td><td><span class="code"><%= row.holland_code %></span></td><td><%= row.top_career_name %></td><td><span class="affinity"><%= Number(row.top_career_affinity ?? 0).toFixed(1) %>%</span></td><td><%= new Date(row.completed_at).toLocaleDateString('es-MX',{day:'2-digit',month:'short',year:'numeric'}) %></td><td><% if((row.open_answers??[]).length){ %><details class="open-answer-details"><summary>Ver <%= row.open_answers.length %></summary><div class="open-answer-list"><% for(const a of row.open_answers){ %><article><strong><%= a.career_name %></strong><small><%= a.question_text || 'Pregunta complementaria' %></small><p><%= a.answer %></p></article><% } %></div></details><% } else { %>—<% } %></td></tr><% } %>
+          <% if (!(data.evaluations ?? []).length) { %><tr><td colspan="10" class="empty">No hay evaluaciones para los filtros seleccionados.</td></tr><% } %>
           </tbody></table></div>
         </section>
       </section>
