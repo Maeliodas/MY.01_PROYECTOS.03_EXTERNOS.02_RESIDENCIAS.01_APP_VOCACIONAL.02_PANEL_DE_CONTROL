@@ -190,12 +190,34 @@ async function api(url, options = {}) {
   return body;
 }
 
+// «Guardar y agregar otra variante»: guarda y deja listo Nombre/Tipo para la siguiente variante.
+document.addEventListener('click', (event) => {
+  const btn = event.target.closest('.add-another-variant');
+  if (!btn) return;
+  const form = btn.closest('.crud-form');
+  if (!form || form.dataset.editId) return;
+  if (!form.elements.name?.value?.trim()) { form.reportValidity(); return; }
+  form.dataset.keepAdding = '1';
+  form.requestSubmit();
+});
+
+// Sugerencias del Nombre según el tipo elegido (lengua o idioma).
+document.addEventListener('change', (event) => {
+  const select = event.target;
+  if (select.name !== 'kind') return;
+  const form = select.closest('.crud-form[data-type="languages"]');
+  const nameInput = form?.elements?.name;
+  if (nameInput) nameInput.setAttribute('list', select.value === 'idioma' ? 'language-names-idioma' : 'language-names-lengua');
+});
+
 // Crear o actualizar (sin recargar la página).
 document.querySelectorAll('.crud-form').forEach(form => {
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (form.dataset.listening === '1') return;
     const payload = Object.fromEntries(new FormData(form).entries());
+    const keepAdding = form.dataset.keepAdding === '1';
+    delete form.dataset.keepAdding;
     try {
       const id = form.dataset.editId;
       await api(id ? `/api/admin/catalog/${form.dataset.type}/${encodeURIComponent(id)}` : `/api/admin/catalog/${form.dataset.type}`, {
@@ -206,6 +228,15 @@ document.querySelectorAll('.crud-form').forEach(form => {
       const submit = form.querySelector('button[type="submit"]');
       if (submit && submit.dataset.defaultLabel) submit.textContent = submit.dataset.defaultLabel;
       await softRefreshKeepContext();
+      if (keepAdding && !id && form.dataset.type === 'languages') {
+        const fresh = document.querySelector('.crud-form[data-type="languages"]');
+        if (fresh) {
+          if (fresh.elements.kind) fresh.elements.kind.value = payload.kind ?? '';
+          if (fresh.elements.name) fresh.elements.name.value = payload.name ?? '';
+          if (fresh.elements.variant) fresh.elements.variant.value = '';
+          setTimeout(() => fresh.elements.variant?.focus(), 0);
+        }
+      }
     } catch (error) {
       alert(error.message);
     }
@@ -223,6 +254,7 @@ document.querySelectorAll('.edit-record').forEach(button => {
     [...form.elements].forEach(field => {
       if (!field.name || field.type === 'submit') return;
       if (record[field.name] !== undefined && record[field.name] !== null) field.value = record[field.name];
+      if (field.name === 'variant' && !record.variant) field.value = '';
       if (field.name === 'active') field.value = '1';
       if (field.name.startsWith('weight_') && record.weights) field.value = record.weights[field.name.slice(-1)] ?? field.value;
     });
@@ -721,6 +753,7 @@ function rebindCatalogUi() {
     [...form.elements].forEach(field => {
       if (!field.name || field.type === 'submit') return;
       if (record[field.name] !== undefined && record[field.name] !== null) field.value = record[field.name];
+      if (field.name === 'variant' && !record.variant) field.value = '';
       if (field.name === 'active') field.value = '1';
       if (field.name.startsWith('weight_') && record.weights) field.value = record.weights[field.name.slice(-1)] ?? field.value;
     });

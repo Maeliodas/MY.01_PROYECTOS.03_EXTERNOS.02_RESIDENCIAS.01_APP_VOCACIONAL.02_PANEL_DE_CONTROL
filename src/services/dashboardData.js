@@ -53,19 +53,19 @@ export async function dashboardData(query = {}) {
   // Languages are filtered through the selected evaluation students.
   const languageFilter = where ? where.replaceAll('e.', 'e.').replace('WHERE', 'AND') : '';
   const [languages] = await pool.query(
-    `SELECT sl.name label, COUNT(*) value FROM student_languages sl
+    `SELECT CASE WHEN sl.variant IS NOT NULL AND sl.variant <> '' THEN CONCAT(sl.name,' (',sl.variant,')') ELSE sl.name END label, COUNT(*) value FROM student_languages sl
      JOIN students s ON s.id=sl.student_id JOIN evaluations e ON e.student_id=s.id
      LEFT JOIN schools sc ON sc.id=s.school_id LEFT JOIN municipalities m ON m.id=COALESCE(s.municipality_id, sc.municipality_id) LEFT JOIN states st ON st.id=COALESCE(s.state_id, m.state_id)
      LEFT JOIN catalog_suggestions cs ON cs.id=s.school_suggestion_id AND cs.kind='escuela' LEFT JOIN municipalities pm ON pm.id=COALESCE(cs.municipality_id, s.municipality_id) LEFT JOIN states pst ON pst.id=COALESCE(s.state_id, pm.state_id)
-     WHERE sl.kind='lengua' ${languageFilter} GROUP BY sl.name ORDER BY value DESC,sl.name LIMIT 10`,
+     WHERE sl.kind='lengua' ${languageFilter} GROUP BY label ORDER BY value DESC,label LIMIT 10`,
     params,
   );
   const [idioms] = await pool.query(
-    `SELECT sl.name label, COUNT(*) value FROM student_languages sl
+    `SELECT CASE WHEN sl.variant IS NOT NULL AND sl.variant <> '' THEN CONCAT(sl.name,' (',sl.variant,')') ELSE sl.name END label, COUNT(*) value FROM student_languages sl
      JOIN students s ON s.id=sl.student_id JOIN evaluations e ON e.student_id=s.id
      LEFT JOIN schools sc ON sc.id=s.school_id LEFT JOIN municipalities m ON m.id=COALESCE(s.municipality_id, sc.municipality_id) LEFT JOIN states st ON st.id=COALESCE(s.state_id, m.state_id)
      LEFT JOIN catalog_suggestions cs ON cs.id=s.school_suggestion_id AND cs.kind='escuela' LEFT JOIN municipalities pm ON pm.id=COALESCE(cs.municipality_id, s.municipality_id) LEFT JOIN states pst ON pst.id=COALESCE(s.state_id, pm.state_id)
-     WHERE sl.kind='idioma' ${languageFilter} GROUP BY sl.name ORDER BY value DESC,sl.name LIMIT 10`,
+     WHERE sl.kind='idioma' ${languageFilter} GROUP BY label ORDER BY value DESC,label LIMIT 10`,
     params,
   );
   // La tabla de resultados no depende de un JOIN/GROUP BY con student_languages.
@@ -74,9 +74,9 @@ export async function dashboardData(query = {}) {
   const [recentEvaluations] = await pool.query(
     `SELECT e.id,COALESCE(st.name,pst.name) state_name,COALESCE(m.name,pm.name) municipality_name,COALESCE(sc.name,cs.name) school_name,e.holland_code,
             e.top_career_name,e.top_career_affinity,e.completed_at,
-            (SELECT GROUP_CONCAT(DISTINCT sl.name ORDER BY sl.name SEPARATOR ', ')
+            (SELECT GROUP_CONCAT(DISTINCT CASE WHEN sl.variant IS NOT NULL AND sl.variant <> '' THEN CONCAT(sl.name,' (',sl.variant,')') ELSE sl.name END ORDER BY sl.name SEPARATOR ', ')
                FROM student_languages sl WHERE sl.student_id=s.id AND sl.kind='lengua') lenguas,
-            (SELECT GROUP_CONCAT(DISTINCT sl.name ORDER BY sl.name SEPARATOR ', ')
+            (SELECT GROUP_CONCAT(DISTINCT CASE WHEN sl.variant IS NOT NULL AND sl.variant <> '' THEN CONCAT(sl.name,' (',sl.variant,')') ELSE sl.name END ORDER BY sl.name SEPARATOR ', ')
                FROM student_languages sl WHERE sl.student_id=s.id AND sl.kind='idioma') idiomas
      ${base} ${where}
      ORDER BY e.completed_at DESC, e.id DESC LIMIT 300`,

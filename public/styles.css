@@ -162,3 +162,10 @@ select option:checked{background:var(--blue);color:#fff}
 .date-today-btn{color:var(--blue)}
 .date-today-btn:hover{background:#EEF2F7}
 @media(max-width:520px){.date-popup{left:auto;right:0}}
+
+/* Catálogo de lenguas/idiomas: acciones del formulario y variantes agrupadas por nombre */
+.form-actions{display:flex;flex-wrap:wrap;gap:9px}
+.btn-secondary{border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--blue);padding:11px 15px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.btn-secondary:hover{border-color:var(--muted);background:#EEF2F7}
+.catalog-table .group-row td{background:#EEF2F7;color:var(--ink)}
+.catalog-table .variant-row td:first-child{border-left:3px solid #EEF2F7}

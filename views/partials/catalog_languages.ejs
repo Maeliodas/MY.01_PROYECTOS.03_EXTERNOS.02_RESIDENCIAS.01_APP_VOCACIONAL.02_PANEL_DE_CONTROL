@@ -1,23 +1,29 @@
 <div class="crud-grid">
   <form class="crud-form card" data-type="languages">
     <h3>Agregar lengua o idioma</h3>
-    <p class="form-help">La clave interna se genera automáticamente.</p>
+    <p class="form-help">La clave interna se genera automáticamente. La variante es opcional: déjala vacía si la lengua o el idioma no la tiene.</p>
     <select name="kind" required><option value="lengua">Lengua originaria</option><option value="idioma">Idioma</option></select>
-    <input name="name" placeholder="Nombre" required>
-    <input type="hidden" name="active" value="1">
-    <button class="primary" type="submit">Guardar</button>
+    <input name="name" list="language-names-lengua" placeholder="Nombre" required>
+    <input name="variant" list="language-variants" placeholder="Variante (opcional)">
+    <datalist id="language-names-lengua"><% for(const n of [...new Set((catalogs.languages ?? []).filter(r => r.kind === 'lengua').map(r => r.name))]){ %><option value="<%= n %>"><% } %></datalist>
+    <datalist id="language-names-idioma"><% for(const n of [...new Set((catalogs.languages ?? []).filter(r => r.kind === 'idioma').map(r => r.name))]){ %><option value="<%= n %>"><% } %></datalist>
+    <datalist id="language-variants"><% for(const v of [...new Set((catalogs.languages ?? []).map(r => r.variant).filter(Boolean))]){ %><option value="<%= v %>"><% } %></datalist>
+    <div class="form-actions">
+      <button class="primary" type="submit">Guardar</button>
+      <button class="btn-secondary add-another-variant" type="button">Guardar y agregar otra variante</button>
+    </div>
   </form>
   <div class="card table-card">
     <div class="table-tools filter-tools">
       <label>Tipo</label>
       <select name="kind" class="catalog-filter" data-catalog="languages">
         <option value="">Todos</option><option value="lengua"<%= filters.kind === 'lengua' ? ' selected' : '' %>>Lengua originaria</option><option value="idioma"<%= filters.kind === 'idioma' ? ' selected' : '' %>>Idioma</option></select>
-      <input class="catalog-search" placeholder="Buscar lengua o idioma…">
+      <input class="catalog-search" placeholder="Buscar lengua, idioma o variante…">
       <button type="button" class="primary apply-catalog-filters">Aplicar filtros</button></div>
     <div class="table-wrap"><table class="catalog-table">
-      <thead><tr><th>Tipo</th><th>Nombre</th><th>Estatus</th><th></th></tr></thead>
-      <tbody><% for(const r of catalogs.languages){ %><tr data-search="<%= r.kind %> <%= r.name %>">
-        <td><span class="pill"><%= r.kind %></span></td><td><%= r.name %></td>
+      <thead><tr><th>Lengua / Idioma</th><th>Variante</th><th>Estatus</th><th></th></tr></thead>
+      <tbody><% let lastGroup = ''; for(const r of catalogs.languages){ const groupKey = r.kind + '|' + r.name; if(groupKey !== lastGroup){ lastGroup = groupKey; const groupVariants = catalogs.languages.filter(x => x.kind === r.kind && x.name === r.name).map(x => x.variant ?? '').join(' '); %><tr class="group-row" data-search="<%= r.kind %> <%= r.name %> <%= groupVariants %>"><td colspan="4"><span class="pill"><%= r.kind %></span><strong><%= r.name %></strong></td></tr><% } %><tr class="variant-row" data-search="<%= r.kind %> <%= r.name %> <%= r.variant ?? '' %>">
+        <td></td><td><%= r.variant || 'Sin variante' %></td>
         <td><span class="status-label <%= r.active?'approved':'rejected' %>"><%= r.active?'Activo':'Inactivo' %></span></td>
         <td><button class="small-btn edit-record" data-type="languages" data-id="<%= r.id %>" data-record='<%- JSON.stringify(r).replace(/'/g,"&#39;") %>'>Editar</button><button class="small-btn danger delete-record" data-type="languages" data-id="<%= r.id %>">Baja</button></td>
       </tr><% } %></tbody>

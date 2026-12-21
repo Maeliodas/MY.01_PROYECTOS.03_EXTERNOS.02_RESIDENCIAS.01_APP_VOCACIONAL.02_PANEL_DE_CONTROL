@@ -93,7 +93,7 @@ app.get('/api/catalogs', requireApiKey, async (_req, res) => {
       pool.query('SELECT id,name,active FROM states ORDER BY name'),
       pool.query('SELECT id,state_id,name,active FROM municipalities ORDER BY state_id,name'),
       pool.query('SELECT id,name,municipality_id,type,active FROM schools ORDER BY name'),
-      pool.query('SELECT id,name,kind,active FROM languages ORDER BY kind,name'),
+      pool.query('SELECT id,name,kind,variant,active FROM languages ORDER BY kind,name,variant'),
       pool.query('SELECT id,text,dimension,related_career_id,active FROM questions ORDER BY id'),
       pool.query('SELECT id,name,description,holland_code,department,website_url,active FROM careers ORDER BY name'),
       pool.query('SELECT department,question_text,updated_at FROM department_open_questions ORDER BY department'),
@@ -135,20 +135,24 @@ app.get('/api/catalog-version', requireApiKey, async (_req, res) => {
 app.post('/api/catalog-suggestions', requireApiKey, async (req, res) => {
   const kind = req.body?.kind;
   const name = normalizeDisplayName(req.body?.name);
+  const variant = kind !== 'escuela' ? (String(req.body?.variant ?? '').trim() || null) : null;
   const municipalityId = req.body?.municipality_id ? String(req.body.municipality_id) : null;
-  if (!['lengua', 'idioma', 'escuela'].includes(kind) || name.length < 2 || name.length > 200 || (kind === 'escuela' && !municipalityId)) {
+  if (!['lengua', 'idioma', 'escuela'].includes(kind) || name.length < 2 || name.length > 200 || (variant && variant.length > 120) || (kind === 'escuela' && !municipalityId)) {
     return res.status(400).json({ error: 'Sugerencia inválida' });
   }
   try {
-    const existingSql = kind === 'escuela'
-      ? 'SELECT id FROM schools WHERE municipality_id=? AND LOWER(name)=LOWER(?) LIMIT 1'
-      : 'SELECT id FROM languages WHERE kind=? AND LOWER(name)=LOWER(?) LIMIT 1';
-    const [existing] = await pool.execute(existingSql, [kind === 'escuela' ? municipalityId : kind, name]);
+    const [existing] = kind === 'escuela'
+      ? await pool.execute('SELECT id FROM schools WHERE municipality_id=? AND LOWER(name)=LOWER(?) LIMIT 1', [municipalityId, name])
+      : await pool.query(
+          `SELECT id FROM languages WHERE kind=? AND LOWER(name)=LOWER(?)
+             AND ((variant IS NULL AND ? IS NULL) OR LOWER(variant)=LOWER(?)) LIMIT 1`,
+          [kind, name, variant, variant],
+        );
     if (existing.length) return res.status(200).json({ ok: true, already_exists: true });
     await pool.execute(
-      `INSERT INTO catalog_suggestions(kind,name,municipality_id,status) VALUES(?,?,?,'pending')
+      `INSERT INTO catalog_suggestions(kind,name,variant,municipality_id,status) VALUES(?,?,?,?, 'pending')
        ON DUPLICATE KEY UPDATE created_at=created_at`,
-      [kind, name, kind === 'escuela' ? municipalityId : null],
+      [kind, name, variant, kind === 'escuela' ? municipalityId : null],
     );
     notifyAdmins('suggestion-created', { kind, name });
     res.status(201).json({ ok: true });
@@ -203,11 +207,20 @@ app.post('/api/evaluations', requireApiKey, async (req, res) => {
        VALUES (?,?,?,?,?,?,?,?)`,
       [student.local_profile_id ?? null, student.name, Number(student.age), student.gender ?? null, resolvedSchoolId, schoolSuggestionId, student.state_id ?? null, student.municipality_id ?? null],
     );
-    for (const name of Array.isArray(student.languages) ? student.languages : []) {
-      await connection.execute('INSERT INTO student_languages (student_id, kind, name) VALUES (?, ?, ?)', [studentInsert.insertId, 'lengua', String(name)]);
+    // Retrocompatible: cada entrada puede ser un string ("Mixteco") o un objeto ({name, variant}).
+    const languageEntries = (list) => (Array.isArray(list) ? list : [])
+      .map((item) => {
+        if (item && typeof item === 'object') {
+          return { name: String(item.name ?? '').trim(), variant: String(item.variant ?? '').trim() || null };
+        }
+        return { name: String(item ?? '').trim(), variant: null };
+      })
+      .filter((entry) => entry.name);
+    for (const { name, variant } of languageEntries(student.languages)) {
+      await connection.execute('INSERT INTO student_languages (student_id, kind, name, variant) VALUES (?, ?, ?, ?)', [studentInsert.insertId, 'lengua', name, variant]);
     }
-    for (const name of Array.isArray(student.idioms) ? student.idioms : []) {
-      await connection.execute('INSERT INTO student_languages (student_id, kind, name) VALUES (?, ?, ?)', [studentInsert.insertId, 'idioma', String(name)]);
+    for (const { name, variant } of languageEntries(student.idioms)) {
+      await connection.execute('INSERT INTO student_languages (student_id, kind, name, variant) VALUES (?, ?, ?, ?)', [studentInsert.insertId, 'idioma', name, variant]);
     }
     const [evaluationInsert] = await connection.execute(
       `INSERT INTO evaluations
@@ -310,11 +323,31 @@ app.get('/', requireAdmin, async (req, res) => {
   }
 });
 
+// Variante de lengua/idioma: nula = sin variante. El UNIQUE(kind,name,variant)
+// de MySQL no impide duplicar nulos, por eso se verifica aqui (con cuidado de nulos).
+async function assertLanguageUnique(kind, name, variant, excludeId = null) {
+  const cleanKind = String(kind ?? '').trim();
+  const cleanName = String(name ?? '').trim();
+  const cleanVariant = String(variant ?? '').trim() || null;
+  if (!['lengua', 'idioma'].includes(cleanKind)) throw new Error('Selecciona un tipo válido.');
+  if (!cleanName) throw new Error('El nombre es obligatorio.');
+  const [rows] = await pool.query(
+    `SELECT id FROM languages
+     WHERE kind = ? AND LOWER(name) = LOWER(?)
+       AND ((variant IS NULL AND ? IS NULL) OR LOWER(variant) = LOWER(?))
+       ${excludeId ? 'AND id <> ?' : ''}
+     LIMIT 1`,
+    excludeId ? [cleanKind, cleanName, cleanVariant, cleanVariant, excludeId] : [cleanKind, cleanName, cleanVariant, cleanVariant],
+  );
+  if (rows.length) throw new Error('Ya existe esta lengua o idioma con esa variante.');
+  return { kind: cleanKind, name: cleanName, variant: cleanVariant };
+}
+
 const simpleCatalogs = {
   states: { table: 'states', fields: ['id','name','active'] },
   municipalities: { table: 'municipalities', fields: ['id','state_id','name','active'] },
   schools: { table: 'schools', fields: ['id','name','municipality_id','type','active'] },
-  languages: { table: 'languages', fields: ['id','name','kind','active'] },
+  languages: { table: 'languages', fields: ['id','name','kind','variant','active'] },
 };
 
 app.post('/api/admin/catalog/:type', requireAdmin, async (req, res) => {
@@ -368,6 +401,12 @@ app.post('/api/admin/catalog/:type', requireAdmin, async (req, res) => {
     const cfg = simpleCatalogs[type];
     if (!cfg) return res.status(404).json({ error: 'Catálogo no soportado' });
     const values = bodyValues(cfg.fields, req.body);
+    if (type === 'languages') {
+      const checked = await assertLanguageUnique(values.kind, values.name, values.variant);
+      values.kind = checked.kind;
+      values.name = checked.name;
+      values.variant = checked.variant;
+    }
     values.id = generatedCatalogId(type, values.name || values.text);
     const fields = Object.keys(values);
     await pool.execute(`INSERT INTO ${cfg.table} (${fields.join(',')}) VALUES (${fields.map(()=>'?').join(',')})`, fields.map(f => values[f]));
@@ -432,6 +471,15 @@ app.put('/api/admin/catalog/:type/:id', requireAdmin, async (req, res) => {
     const cfg = simpleCatalogs[type];
     if (!cfg) return res.status(404).json({ error: 'Catálogo no soportado' });
     const values = bodyValues(cfg.fields.filter(f => f !== 'id'), req.body);
+    if (type === 'languages') {
+      const [[current]] = await pool.query('SELECT kind,name,variant FROM languages WHERE id = ? LIMIT 1', [id]);
+      if (!current) throw new Error('Registro no encontrado.');
+      const merged = { ...current, ...values };
+      const checked = await assertLanguageUnique(merged.kind, merged.name, merged.variant, id);
+      values.kind = checked.kind;
+      values.name = checked.name;
+      values.variant = checked.variant;
+    }
     const fields = Object.keys(values);
     if (!fields.length) return res.status(400).json({ error: 'Sin cambios' });
     await pool.execute(`UPDATE ${cfg.table} SET ${fields.map(f=>`${f}=?`).join(',')} WHERE id=?`, [...fields.map(f => values[f]), id]);
@@ -511,8 +559,8 @@ app.post('/api/admin/suggestions/:id/:action', requireAdmin, async (req, res) =>
         await connection.execute('UPDATE students SET school_id=?, school_suggestion_id=NULL WHERE school_suggestion_id=?', [schoolId, item.id]);
       } else {
         await connection.execute(
-          'INSERT INTO languages(id,name,kind,active) VALUES(?,?,?,1) ON DUPLICATE KEY UPDATE active=1',
-          [id, item.name, item.kind],
+          'INSERT INTO languages(id,name,kind,variant,active) VALUES(?,?,?,?,1) ON DUPLICATE KEY UPDATE active=1',
+          [id, item.name, item.kind, item.variant ?? null],
         );
       }
       await connection.execute("UPDATE catalog_suggestions SET status='approved',reviewed_at=CURRENT_TIMESTAMP WHERE id=?", [item.id]);

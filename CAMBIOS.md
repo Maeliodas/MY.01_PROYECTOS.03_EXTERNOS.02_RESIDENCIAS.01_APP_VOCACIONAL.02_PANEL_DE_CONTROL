@@ -7,7 +7,29 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.6-11 (actual)
+## 1.3.7-1 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **7**, revisión **1**.
+Variante opcional para lenguas originarias e idiomas, en el catálogo y en los datos recibidos: una columna nula (`NULL` = sin variante) en `languages`, `student_languages` y `catalog_suggestions`, con una fila por variante en el catálogo. El alta gana sugerencias de nombre según el tipo, sugerencias de variante y el botón «Guardar y agregar otra variante» (conserva nombre y tipo, limpia la variante y le da el foco); la tabla se agrupa por nombre con sus variantes debajo. Editar carga la variante de esa fila (y la limpia si es nula). El snapshot a la app ya incluye `variant`, las sugerencias lo aceptan al aprobar, y la ingesta acepta tanto strings viejos como objetos `{name, variant}`, mostrando en dashboard/PDF «Nombre (Variante)» solo cuando existe. El género queda para una revisión posterior.
+
+### Cambios de esta versión
+
+**Datos**
+- `sql/schema.sql` y BD actual: columna `variant VARCHAR(120) NULL` en las tres tablas, llave `(kind, name, variant)` en `languages` y `pending_key` de sugerencias regenerada incluyendo la variante.
+
+**Servidor**
+- `src/server.js`: guarda anti-duplicados nula-segura (`assertLanguageUnique`) en altas/ediciones del catálogo, `variant` en el snapshot, en sugerencias (alta y aprobación) y en la ingesta retrocompatible de `student_languages`.
+- `src/services/catalogAdminData.js`: orden por variante. `src/services/dashboardData.js`: etiquetas «Nombre (Variante)» en gráficas y registros.
+
+**Frontend**
+- `views/partials/catalog_languages.ejs`: campo Variante opcional con sugerencias por tipo, botón «Guardar y agregar otra variante», tabla agrupada por nombre con columna de variante.
+- `views/dashboard.ejs`: la variante se muestra junto al nombre en la bandeja de sugerencias.
+- `public/admin.js`: botón rápido (conserva nombre/tipo tras guardar), sugerencias según tipo y limpieza de variante nula al editar.
+- `public/styles.css`: `.btn-secondary`, `.form-actions`, `.group-row` y `.variant-row`.
+
+---
+
+## 1.3.6-11 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **6**, revisión **11**.
 Corrección del calendario de Desde/Hasta en la página real: las tarjetas de KPIs y gráficas se pintaban sobre el popup (sus animaciones `card-in` crean contextos de apilamiento propios y van después del formulario en el DOM, así que el `z-index:60` del popup no bastaba). El formulario de filtros ahora tiene `position:relative` y `z-index:70`, por debajo del modal de confirmación (10000), y el popup tapa correctamente las secciones siguientes.

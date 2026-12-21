@@ -33,7 +33,7 @@ export async function catalogAdminData(query = {}) {
     pool.query('SELECT * FROM states ORDER BY active DESC,name'),
     pool.query(`SELECT m.*,s.name state_name FROM municipalities m JOIN states s ON s.id=m.state_id ${municipalitiesWhere} ORDER BY m.active DESC,s.name,m.name`, municipalitiesParams),
     pool.query(`SELECT sc.*,m.state_id,s.name state_name,m.name municipality_name FROM schools sc LEFT JOIN municipalities m ON m.id=sc.municipality_id LEFT JOIN states s ON s.id=m.state_id ${schoolsWhere} ORDER BY sc.active DESC,sc.name`, schoolParams),
-    pool.query(`SELECT * FROM languages ${languagesWhere} ORDER BY active DESC,kind,name`, languagesParams),
+    pool.query(`SELECT * FROM languages ${languagesWhere} ORDER BY active DESC,kind,name,variant`, languagesParams),
     pool.query('SELECT * FROM careers ORDER BY active DESC,name'),
     pool.query('SELECT * FROM department_open_questions ORDER BY department'),
     pool.query('SELECT * FROM questions ORDER BY active DESC,id'),
