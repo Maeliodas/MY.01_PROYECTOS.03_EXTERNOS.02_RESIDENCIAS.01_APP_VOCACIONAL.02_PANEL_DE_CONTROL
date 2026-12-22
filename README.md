@@ -82,6 +82,8 @@ Instalable como aplicación (navegador: “Instalar” o “Añadir a pantalla d
 
 ## 🛡️ Despliegue y acceso del personal
 
+> Guía detallada para el servidor físico (Linux/OpenSUSE, FreeBSD y Windows Server, respaldos y trámite institucional): [`DEPLOY.md`](DEPLOY.md).
+
 - **Producción en servidor físico:** publica detrás de Nginx/Caddy con dominio institucional y HTTPS (Let's Encrypt) hacia `127.0.0.1:PORT`; configura `X-Forwarded-For`, `X-Forwarded-Host` y `X-Forwarded-Proto`. Si el proxy cambia Host, incluye el origen HTTPS exacto en `PANEL_ALLOWED_ORIGINS`. El firewall solo debe exponer 80/443; Node no debe quedar accesible directamente desde la red. HSTS se activa cuando el proxy informa HTTPS.
 - **Pruebas internas:** ngrok puede tunelizar `127.0.0.1:8080`, pero su URL gratuita puede cambiar y no es el endpoint institucional definitivo. Su token solo en configuración local, nunca en el repo.
 - Ejecuta el panel como servicio del sistema (por ejemplo, systemd), con reinicio automático y registros; supervisa `GET /health`. Configura respaldos automáticos de MariaDB/MySQL y prueba restaurarlos antes del despliegue.
