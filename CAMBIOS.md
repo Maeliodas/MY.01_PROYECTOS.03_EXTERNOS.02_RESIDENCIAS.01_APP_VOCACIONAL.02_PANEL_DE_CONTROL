@@ -7,7 +7,20 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.4.0-1 (actual)
+## 1.4.0-2 (actual)
+
+Versión **1**, sub modificación semigrande **4**, subcambios menores **0**, revisión **2**.
+La app ahora puede saber qué pasó con su sugerencia y dejar de repetirla. Nuevo `GET /api/suggestion-status` (API key) que consulta por tipo+nombre+municipio (nulos seguros; `state_id` opcional se valida contra el municipio) y responde `pending`, `rejected`, `approved` con `school_id`, o `null`. Además, al recibir una evaluación con escuela pendiente: una sugerencia idéntica pendiente se reutiliza, una aprobada enlaza su escuela y una rechazada ya no se vuelve a crear (se respeta el rechazo). Verificado de punta a punta: misma sugerencia en dos envíos, cero pendientes tras rechazo, enlace a la escuela tras aprobación y 400 si el estado no corresponde al municipio.
+
+### Cambios de esta versión
+
+**Servidor**
+- `src/server.js`: endpoint `/api/suggestion-status` y lógica de ingesta por estado de la sugerencia existente.
+- `public/sw.js`: caché `ittux-admin-v15`.
+
+---
+
+## 1.4.0-1 (anterior)
 
 Versión **1**, sub modificación semigrande **4**, subcambios menores **0**, revisión **1**.
 Aprobar una sugerencia de lengua/idioma ahora reutiliza la fila ya registrada también cuando la variante es nula: antes `INSERT ... ON DUPLICATE KEY` no protegía ese caso porque MySQL trata cada `NULL` como distinto y podía crear una fila duplicada del mismo nombre. Se unifica con la lógica ya usada en escuelas (y en el CRUD manual): buscar por tipo + nombre + variante con comparación segura de nulos, reactivar si existe e insertar solo si no. Verificado: base + variante existentes se reutilizan y una variante nueva sí se crea.

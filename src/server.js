@@ -133,6 +133,44 @@ app.get('/api/catalog-version', requireApiKey, async (_req, res) => {
   }
 });
 
+// Estado de una sugerencia para la app: así sabe si su propuesta se aprobó
+// (y deja de enviarla como pendiente) o se rechazó (y no insiste).
+app.get('/api/suggestion-status', requireApiKey, async (req, res) => {
+  const kind = ['escuela', 'lengua', 'idioma'].includes(req.query.kind) ? req.query.kind : null;
+  const name = normalizeDisplayName(req.query.name);
+  const variant = kind && kind !== 'escuela' ? (String(req.query.variant ?? '').trim() || null) : null;
+  const municipalityId = req.query.municipality_id ? String(req.query.municipality_id) : null;
+  const stateId = req.query.state_id ? String(req.query.state_id) : null;
+  if (!kind || name.length < 2 || name.length > 200) return res.status(400).json({ error: 'Consulta inválida' });
+  try {
+    // El municipio es único a nivel global; si el estado viene, se valida que coincida.
+    if (stateId && municipalityId) {
+      const [[municipality]] = await pool.query('SELECT state_id FROM municipalities WHERE id = ? LIMIT 1', [municipalityId]);
+      if (!municipality) return res.status(400).json({ error: 'Municipio desconocido' });
+      if (municipality.state_id !== stateId) return res.status(400).json({ error: 'El municipio no pertenece al estado indicado' });
+    }
+    const [rows] = await pool.query(
+      `SELECT cs.id, cs.status, cs.municipality_id FROM catalog_suggestions cs
+       WHERE cs.kind = ? AND LOWER(cs.name) = LOWER(?)
+         AND ((cs.variant IS NULL AND ? IS NULL) OR LOWER(cs.variant) = LOWER(?))
+         AND (cs.municipality_id <=> ?)
+       ORDER BY cs.id DESC LIMIT 1`,
+      [kind, name, variant, variant, municipalityId],
+    );
+    const row = rows[0] ?? null;
+    if (!row) return res.json({ status: null });
+    if (row.status !== 'approved') return res.json({ status: row.status, suggestion_id: row.id });
+    const [schools] = await pool.query(
+      'SELECT id FROM schools WHERE (municipality_id <=> ?) AND LOWER(name) = LOWER(?) LIMIT 1',
+      [row.municipality_id, name],
+    );
+    res.json({ status: 'approved', suggestion_id: row.id, school_id: schools[0]?.id ?? null });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'No fue posible consultar el estado de la sugerencia' });
+  }
+});
+
 app.post('/api/catalog-suggestions', requireApiKey, limitApiWrites, async (req, res) => {
   const kind = req.body?.kind;
   const name = normalizeDisplayName(req.body?.name);
@@ -196,17 +234,37 @@ app.post('/api/evaluations', requireApiKey, limitApiWrites, async (req, res) => 
         // La escuela ya está en el catálogo (p. ej. sugerencia aprobada y la app aún no sincronizada): reutilizarla, sin crear otra sugerencia.
         resolvedSchoolId = existingSchool.id;
       } else {
-        await connection.execute(
-          `INSERT INTO catalog_suggestions(kind,name,municipality_id,status) VALUES('escuela',?,?,'pending')
-           ON DUPLICATE KEY UPDATE id=LAST_INSERT_ID(id)`,
+        // Misma sugerencia (tipo+nombre+municipio, nulos incluidos) según su estado:
+        // pendiente se reutiliza, aprobada enlaza su escuela, rechazada no se repite.
+        const [priorRows] = await connection.query(
+          `SELECT id, status, municipality_id FROM catalog_suggestions
+           WHERE kind='escuela' AND LOWER(name)=LOWER(?) AND (municipality_id <=> ?)
+           ORDER BY id DESC LIMIT 1`,
           [pendingSchoolName, pendingMunicipalityId],
         );
-        const [suggestionRows] = await connection.execute(
-          // <=> compara también con NULL (municipio ausente).
-          `SELECT id FROM catalog_suggestions WHERE kind='escuela' AND LOWER(name)=LOWER(?) AND (municipality_id <=> ?) AND status='pending' LIMIT 1`,
-          [pendingSchoolName, pendingMunicipalityId],
-        );
-        schoolSuggestionId = suggestionRows[0]?.id ?? null;
+        const prior = priorRows[0] ?? null;
+        if (prior?.status === 'pending') {
+          schoolSuggestionId = prior.id;
+        } else if (prior?.status === 'approved') {
+          const [schoolRows] = await connection.query(
+            'SELECT id FROM schools WHERE (municipality_id <=> ?) AND LOWER(name) = LOWER(?) LIMIT 1',
+            [prior.municipality_id, pendingSchoolName],
+          );
+          resolvedSchoolId = schoolRows[0]?.id ?? null;
+        } else if (prior?.status !== 'rejected') {
+          await connection.execute(
+            `INSERT INTO catalog_suggestions(kind,name,municipality_id,status) VALUES('escuela',?,?,'pending')
+             ON DUPLICATE KEY UPDATE id=LAST_INSERT_ID(id)`,
+            [pendingSchoolName, pendingMunicipalityId],
+          );
+          const [suggestionRows] = await connection.execute(
+            // <=> compara también con NULL (municipio ausente).
+            `SELECT id FROM catalog_suggestions WHERE kind='escuela' AND LOWER(name)=LOWER(?) AND (municipality_id <=> ?) AND status='pending' LIMIT 1`,
+            [pendingSchoolName, pendingMunicipalityId],
+          );
+          schoolSuggestionId = suggestionRows[0]?.id ?? null;
+        }
+        // rejected: se respeta el rechazo y el registro queda sin escuela.
       }
     }
     const [studentInsert] = await connection.execute(
