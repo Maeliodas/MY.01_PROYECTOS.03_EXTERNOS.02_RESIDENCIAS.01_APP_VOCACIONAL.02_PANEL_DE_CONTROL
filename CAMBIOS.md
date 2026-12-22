@@ -7,7 +7,20 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.12-6 (actual)
+## 1.4.0-1 (actual)
+
+Versión **1**, sub modificación semigrande **4**, subcambios menores **0**, revisión **1**.
+Aprobar una sugerencia de lengua/idioma ahora reutiliza la fila ya registrada también cuando la variante es nula: antes `INSERT ... ON DUPLICATE KEY` no protegía ese caso porque MySQL trata cada `NULL` como distinto y podía crear una fila duplicada del mismo nombre. Se unifica con la lógica ya usada en escuelas (y en el CRUD manual): buscar por tipo + nombre + variante con comparación segura de nulos, reactivar si existe e insertar solo si no. Verificado: base + variante existentes se reutilizan y una variante nueva sí se crea.
+
+### Cambios de esta versión
+
+**Servidor**
+- `src/server.js` (aprobación de sugerencias): búsqueda nula-segura de la lengua antes de insertar, igual que escuelas.
+- `public/sw.js`: caché `ittux-admin-v14`.
+
+---
+
+## 1.3.12-6 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **12**, revisión **6**.
 Registros con escuela pendiente («No encuentro mi escuela» en la app) que quedaban en «No especificado/No especificada» incluso tras aprobar su sugerencia: si la app enviaba el nombre pendiente sin municipio, la ingesta descartaba la escuela y el estudiante quedaba sin `school_suggestion_id`, así que la aprobación no tenía a quién actualizar. Ahora el municipio de la escuela pendiente cae al del propio estudiante si falta, la sugerencia se reutiliza comparando también municipios nulos (`<=>`), y al rechazar una sugerencia de escuela los estudiantes se enlazan a la escuela existente si la hay o se desvinculan (ya no se muestra como válida una sugerencia rechazada). Verificado: aprobar actualiza al estudiante, rechazar con escuela existente la enlaza, y rechazar sin equivalente desvincula. Los registros históricos ya huérfanos no se pueden reasignar automáticamente (no guardan el nombre propuesto).

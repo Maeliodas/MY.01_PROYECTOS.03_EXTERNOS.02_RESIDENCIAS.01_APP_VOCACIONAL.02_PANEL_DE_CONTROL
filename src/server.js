@@ -595,10 +595,22 @@ app.post('/api/admin/suggestions/:id/:action', requireAdmin, async (req, res) =>
         }
         await connection.execute('UPDATE students SET school_id=?, school_suggestion_id=NULL WHERE school_suggestion_id=?', [schoolId, item.id]);
       } else {
-        await connection.execute(
-          'INSERT INTO languages(id,name,kind,variant,active) VALUES(?,?,?,?,1) ON DUPLICATE KEY UPDATE active=1',
-          [id, item.name, item.kind, item.variant ?? null],
+        // Igual que escuelas: reutilizar la fila ya registrada (con o sin variante).
+        // ON DUPLICATE KEY no protege la variante NULL: MySQL trata cada NULL como distinto.
+        const itemVariant = item.variant ?? null;
+        const [existingLanguages] = await connection.query(
+          `SELECT id FROM languages WHERE kind = ? AND LOWER(name) = LOWER(?)
+             AND ((variant IS NULL AND ? IS NULL) OR LOWER(variant) = LOWER(?)) LIMIT 1`,
+          [item.kind, item.name, itemVariant, itemVariant],
         );
+        if (existingLanguages.length) {
+          await connection.execute('UPDATE languages SET active = 1 WHERE id = ?', [existingLanguages[0].id]);
+        } else {
+          await connection.execute(
+            'INSERT INTO languages(id,name,kind,variant,active) VALUES(?,?,?,?,1)',
+            [id, item.name, item.kind, itemVariant],
+          );
+        }
       }
       await connection.execute("UPDATE catalog_suggestions SET status='approved',reviewed_at=CURRENT_TIMESTAMP WHERE id=?", [item.id]);
       await bumpCatalogVersion(connection);
