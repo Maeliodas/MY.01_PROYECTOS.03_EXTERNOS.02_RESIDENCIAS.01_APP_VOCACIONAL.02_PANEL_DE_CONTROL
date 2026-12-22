@@ -180,12 +180,18 @@ app.post('/api/evaluations', requireApiKey, limitApiWrites, async (req, res) => 
     }
     let schoolSuggestionId = null;
     let resolvedSchoolId = student.school_id ?? null;
-    if (!resolvedSchoolId && student.pending_school?.name && student.pending_school?.municipality_id) {
+    if (!resolvedSchoolId && student.pending_school?.name) {
       const pendingSchoolName = normalizeDisplayName(student.pending_school.name);
-      const [[existingSchool]] = await connection.query(
-        'SELECT id FROM schools WHERE municipality_id = ? AND LOWER(name) = LOWER(?) LIMIT 1',
-        [student.pending_school.municipality_id, pendingSchoolName],
-      );
+      // Municipio de la escuela pendiente; si la app no lo envía, el del estudiante.
+      const pendingMunicipalityId = student.pending_school.municipality_id ?? student.municipality_id ?? null;
+      let existingSchool = null;
+      if (pendingMunicipalityId) {
+        const [rows] = await connection.query(
+          'SELECT id FROM schools WHERE municipality_id = ? AND LOWER(name) = LOWER(?) LIMIT 1',
+          [pendingMunicipalityId, pendingSchoolName],
+        );
+        existingSchool = rows[0] ?? null;
+      }
       if (existingSchool) {
         // La escuela ya está en el catálogo (p. ej. sugerencia aprobada y la app aún no sincronizada): reutilizarla, sin crear otra sugerencia.
         resolvedSchoolId = existingSchool.id;
@@ -193,11 +199,12 @@ app.post('/api/evaluations', requireApiKey, limitApiWrites, async (req, res) => 
         await connection.execute(
           `INSERT INTO catalog_suggestions(kind,name,municipality_id,status) VALUES('escuela',?,?,'pending')
            ON DUPLICATE KEY UPDATE id=LAST_INSERT_ID(id)`,
-          [pendingSchoolName, student.pending_school.municipality_id],
+          [pendingSchoolName, pendingMunicipalityId],
         );
         const [suggestionRows] = await connection.execute(
-          `SELECT id FROM catalog_suggestions WHERE kind='escuela' AND LOWER(name)=LOWER(?) AND municipality_id=? AND status='pending' LIMIT 1`,
-          [pendingSchoolName, student.pending_school.municipality_id],
+          // <=> compara también con NULL (municipio ausente).
+          `SELECT id FROM catalog_suggestions WHERE kind='escuela' AND LOWER(name)=LOWER(?) AND (municipality_id <=> ?) AND status='pending' LIMIT 1`,
+          [pendingSchoolName, pendingMunicipalityId],
         );
         schoolSuggestionId = suggestionRows[0]?.id ?? null;
       }
@@ -597,6 +604,22 @@ app.post('/api/admin/suggestions/:id/:action', requireAdmin, async (req, res) =>
       await bumpCatalogVersion(connection);
     } else {
       await connection.execute("UPDATE catalog_suggestions SET status='rejected',reviewed_at=CURRENT_TIMESTAMP WHERE id=?", [item.id]);
+      if (item.kind === 'escuela') {
+        // Al rechazar no se debe seguir mostrando ese nombre como escuela válida:
+        // si la escuela ya existe se enlaza a ella; si no, se desvincula.
+        let existingSchool = null;
+        if (item.municipality_id) {
+          const [rows] = await connection.execute(
+            'SELECT id FROM schools WHERE municipality_id = ? AND LOWER(name) = LOWER(?) LIMIT 1',
+            [item.municipality_id, item.name],
+          );
+          existingSchool = rows[0] ?? null;
+        }
+        await connection.execute(
+          'UPDATE students SET school_id = ?, school_suggestion_id = NULL WHERE school_suggestion_id = ?',
+          [existingSchool?.id ?? null, item.id],
+        );
+      }
     }
     await connection.commit();
     notifyAdmins('suggestion-updated', {

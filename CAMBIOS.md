@@ -7,7 +7,21 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.12-5 (actual)
+## 1.3.12-6 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **12**, revisión **6**.
+Registros con escuela pendiente («No encuentro mi escuela» en la app) que quedaban en «No especificado/No especificada» incluso tras aprobar su sugerencia: si la app enviaba el nombre pendiente sin municipio, la ingesta descartaba la escuela y el estudiante quedaba sin `school_suggestion_id`, así que la aprobación no tenía a quién actualizar. Ahora el municipio de la escuela pendiente cae al del propio estudiante si falta, la sugerencia se reutiliza comparando también municipios nulos (`<=>`), y al rechazar una sugerencia de escuela los estudiantes se enlazan a la escuela existente si la hay o se desvinculan (ya no se muestra como válida una sugerencia rechazada). Verificado: aprobar actualiza al estudiante, rechazar con escuela existente la enlaza, y rechazar sin equivalente desvincula. Los registros históricos ya huérfanos no se pueden reasignar automáticamente (no guardan el nombre propuesto).
+
+### Cambios de esta versión
+
+**Servidor**
+- `src/server.js` (ingesta): municipio pendiente con respaldo al del estudiante; ya no se descarta la escuela pendiente por falta de municipio; búsqueda del pendiente con `<=>`.
+- `src/server.js` (revisión de sugerencias): al rechazar una escuela, enlaza a la escuela existente o desvincula a los estudiantes.
+- `public/sw.js`: caché `ittux-admin-v13`.
+
+---
+
+## 1.3.12-5 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **12**, revisión **5**.
 La variante de las sugerencias ya aparece al instante cuando llega desde la app, sin F5. Causa: el endpoint JSON que usa el refresco en vivo (`GET /api/admin/suggestions`) listaba columnas explícitas y omitía `cs.variant`; la vista inicial del servidor usa `cs.*` y por eso sí la mostraba, y recargar solo repetía ese render. Verificado invocando el endpoint con una sugerencia de prueba con variante («Costa») y limpiándola después.
