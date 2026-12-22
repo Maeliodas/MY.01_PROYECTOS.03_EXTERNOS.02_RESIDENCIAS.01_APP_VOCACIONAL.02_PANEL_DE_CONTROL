@@ -654,7 +654,7 @@ app.get('/api/admin/live-state', requireAdmin, async (req, res) => {
 app.get('/api/admin/suggestions', requireAdmin, async (_req, res) => {
   try {
     const [rows] = await pool.query(
-      "SELECT cs.id, cs.kind, cs.name, cs.municipality_id, m.name municipality_name, st.name state_name, cs.status, cs.created_at, cs.reviewed_at FROM catalog_suggestions cs LEFT JOIN municipalities m ON m.id=cs.municipality_id LEFT JOIN states st ON st.id=m.state_id ORDER BY FIELD(status,'pending','approved','rejected'), created_at DESC LIMIT 200",
+      "SELECT cs.id, cs.kind, cs.name, cs.variant, cs.municipality_id, m.name municipality_name, st.name state_name, cs.status, cs.created_at, cs.reviewed_at FROM catalog_suggestions cs LEFT JOIN municipalities m ON m.id=cs.municipality_id LEFT JOIN states st ON st.id=m.state_id ORDER BY FIELD(status,'pending','approved','rejected'), created_at DESC LIMIT 200",
     );
     res.json({ suggestions: rows });
   } catch (error) {

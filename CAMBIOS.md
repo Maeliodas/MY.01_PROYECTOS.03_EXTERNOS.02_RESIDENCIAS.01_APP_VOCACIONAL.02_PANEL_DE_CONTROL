@@ -7,7 +7,20 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.12-4 (actual)
+## 1.3.12-5 (actual)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **12**, revisión **5**.
+La variante de las sugerencias ya aparece al instante cuando llega desde la app, sin F5. Causa: el endpoint JSON que usa el refresco en vivo (`GET /api/admin/suggestions`) listaba columnas explícitas y omitía `cs.variant`; la vista inicial del servidor usa `cs.*` y por eso sí la mostraba, y recargar solo repetía ese render. Verificado invocando el endpoint con una sugerencia de prueba con variante («Costa») y limpiándola después.
+
+### Cambios de esta versión
+
+**Servidor**
+- `src/server.js`: `GET /api/admin/suggestions` incluye `cs.variant` en el SELECT.
+- `public/sw.js`: caché `ittux-admin-v12`.
+
+---
+
+## 1.3.12-4 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **12**, revisión **4**.
 Tres huecos del CRUD de lenguas/idiomas: (1) un guardia `busy` por formulario evita que dos clics rápidos en «Guardar y agregar otra variante» envíen dos veces el mismo registro (el segundo chocaba con la validación de duplicados); (2) al restaurar el tipo tras guardar, se dispara `change` para que las sugerencias del Nombre correspondan al tipo restaurado; (3) al editar, el botón rápido cambia a «Guardar y crear otra variante» para no confundirse con «Guardar cambios» (se restablece con el refresco).
