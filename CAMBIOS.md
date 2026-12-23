@@ -7,7 +7,23 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.4.0-2 (actual)
+## 1.5.0-1 (actual)
+
+Versión **1**, sub modificación semigrande **5**, subcambios menores **0**, revisión **1**.
+Recalibración psicométrica de `career_riasec_weights` (escala 0–10) en la BD viva y en el seed de `schema.sql`, con `catalog_meta.version` incrementada para que los dispositivos la sincronicen sin recompilar la app. Cada carrera queda coherente con su código Holland (antes 4 de 11 no coincidían: Bioquímica y Sistemas derivaban ICR, Desarrollo de Aplicaciones IAC, Gestión Empresarial y Administración ECS), en banda 2–9 sin picos de 10 y con total 33–35 en todas, para que ninguna gane solo por tener un denominador menor (Bioquímica tenía 27.2 con I=10). Simulado con la fórmula real de la app: con perfil I+C ahora lideran Informática y Sistemas en vez de Bioquímica; se conservan Arquitectura en A, la familia RIC en R, Administración/Gestión en S+E y Contador en C. Empates exactos en el top 3 del barrido de 46,656 perfiles: 13 → 10 (en el corte del 3.º lugar, 12 → 1). Respaldo previo de la BD: `backup_pre_riasec_2026-12-23-03-39-23.sql`.
+
+### Cambios de esta versión
+
+**Datos**
+- `career_riasec_weights` (BD viva + seed): 66 pesos recalibrados; `catalog_meta.version` 14 → 15.
+- Respaldo completo de la BD antes del cambio.
+
+**Frontend**
+- `public/sw.js`: caché `ittux-admin-v16`.
+
+---
+
+## 1.4.0-2 (anterior)
 
 Versión **1**, sub modificación semigrande **4**, subcambios menores **0**, revisión **2**.
 La app ahora puede saber qué pasó con su sugerencia y dejar de repetirla. Nuevo `GET /api/suggestion-status` (API key) que consulta por tipo+nombre+municipio (nulos seguros; `state_id` opcional se valida contra el municipio) y responde `pending`, `rejected`, `approved` con `school_id`, o `null`. Además, al recibir una evaluación con escuela pendiente: una sugerencia idéntica pendiente se reutiliza, una aprobada enlaza su escuela y una rechazada ya no se vuelve a crear (se respeta el rechazo). Verificado de punta a punta: misma sugerencia en dos envíos, cero pendientes tras rechazo, enlace a la escuela tras aprobación y 400 si el estado no corresponde al municipio.
