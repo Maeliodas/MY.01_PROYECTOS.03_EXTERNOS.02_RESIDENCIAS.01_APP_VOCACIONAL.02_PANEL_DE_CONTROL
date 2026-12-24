@@ -7,7 +7,23 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.5.0-1 (actual)
+## 1.5.0-2 (actual)
+
+Versión **1**, sub modificación semigrande **5**, subcambios menores **0**, revisión **2**.
+Recalibración de `career_riasec_weights` para la afinidad actual de la app (72% promedio ponderado + 28% índice C de Brown & Gore escalado): cada carrera queda 1.ª cuando el perfil del aspirante es exactamente su propio vector (auto-identificación 11/11; antes 8/11, con Civil 3.ª, Electrónica 2.ª y Gestión Empresarial 2.ª). Se conservan los perfiles clave: I+C e I fuerte lideran Informática/Sistemas sin que Bioquímica se imponga, A fuerte mantiene Arquitectura/Desarrollo de Aplicaciones, y R/E/S fuertes conservan su 1.º (Electromecánica, Administración/Gestión, Contador). Los 11 códigos Holland derivados de los pesos coinciden con los declarados; ningún peso llega a 10 y los totales quedan en 32.2–35.6 para que nadie gane solo por denominador. Empates exactos en el barrido de 46,656 perfiles: 13 → 10 (en el corte del 3.º lugar, 12 → 1). Aplicado en la BD viva y en el seed de `schema.sql`; `catalog_meta.version` 15 → 16 para que los dispositivos sincronicen sin recompilar la app. Respaldo previo: `backup_pre_riasec_cindex_2026-12-24-04-51-07.sql`.
+
+### Cambios de esta versión
+
+**Datos**
+- `career_riasec_weights` (BD viva + seed): 66 pesos recalibrados para la fórmula con índice C; `catalog_meta.version` 15 → 16.
+- Respaldo completo de la BD antes del cambio.
+
+**Frontend**
+- `public/sw.js`: caché `ittux-admin-v17`.
+
+---
+
+## 1.5.0-1 (anterior)
 
 Versión **1**, sub modificación semigrande **5**, subcambios menores **0**, revisión **1**.
 Recalibración psicométrica de `career_riasec_weights` (escala 0–10) en la BD viva y en el seed de `schema.sql`, con `catalog_meta.version` incrementada para que los dispositivos la sincronicen sin recompilar la app. Cada carrera queda coherente con su código Holland (antes 4 de 11 no coincidían: Bioquímica y Sistemas derivaban ICR, Desarrollo de Aplicaciones IAC, Gestión Empresarial y Administración ECS), en banda 2–9 sin picos de 10 y con total 33–35 en todas, para que ninguna gane solo por tener un denominador menor (Bioquímica tenía 27.2 con I=10). Simulado con la fórmula real de la app: con perfil I+C ahora lideran Informática y Sistemas en vez de Bioquímica; se conservan Arquitectura en A, la familia RIC en R, Administración/Gestión en S+E y Contador en C. Empates exactos en el top 3 del barrido de 46,656 perfiles: 13 → 10 (en el corte del 3.º lugar, 12 → 1). Respaldo previo de la BD: `backup_pre_riasec_2026-12-23-03-39-23.sql`.
