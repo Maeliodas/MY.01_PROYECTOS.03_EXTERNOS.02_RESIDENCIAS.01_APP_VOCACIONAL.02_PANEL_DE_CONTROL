@@ -7,7 +7,28 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.5.0-2 (actual)
+## 1.5.1-1 (actual)
+
+Versión **1**, sub modificación semigrande **5**, subcambios menores **1**, revisión **1**.
+Datos de calidad por evaluación desde la app 1.5.0+: nueva tabla `evaluation_item_answers` (pregunta, dimensión, valor y orden presentado) y columnas `longstring`, `irv`, `duration_seconds`, `answered_count` en `evaluations` —nulas si el payload no las trae (compatibilidad con apps anteriores), y validadas al ingerir—. Filtros analíticos nuevos: «Una versión por aspirante (la más reciente a conciencia)» conserva por `local_profile_id` la evaluación a conciencia más reciente (`duration_seconds >= 30`, `longstring <= 10`, `irv >= 1.0` y respuesta abierta; sin ninguna a conciencia, el aspirante queda fuera de la vista; `first_only` sigue como alias con esta semántica), y «Excluir perfiles poco diferenciados» amplía el rango máximo–mínimo entre dimensiones a ≤ 5, también en el conteo del KPI y la nota del PDF. Respaldo previo: `backup_pre_quality_2026-12-24-05-15-31.sql`.
+
+### Cambios de esta versión
+
+**Datos**
+- `sql/schema.sql` y BD actual: columnas de calidad en `evaluations` y tabla `evaluation_item_answers` (FK con cascada e índices por evaluación y por pregunta/dimensión).
+
+**Servidor**
+- `src/utils.js`: validación de `item_answers` y `quality` (opcionales).
+- `src/server.js`: persiste ítems en orden y la calidad en la ingesta, dentro de la misma transacción.
+- `src/services/dashboardData.js`: semántica nueva de `latest_conscientious`/`first_only`, rango ≤ 5 en `exclude_flat` y en `flat_count`.
+
+**Frontend**
+- `views/dashboard.ejs` y `public/admin.js`: etiquetas nuevas («…más reciente a conciencia», «…poco diferenciados») y nota del KPI actualizada.
+- `public/sw.js`: caché `ittux-admin-v18`.
+
+---
+
+## 1.5.0-2 (anterior)
 
 Versión **1**, sub modificación semigrande **5**, subcambios menores **0**, revisión **2**.
 Recalibración de `career_riasec_weights` para la afinidad actual de la app (72% promedio ponderado + 28% índice C de Brown & Gore escalado): cada carrera queda 1.ª cuando el perfil del aspirante es exactamente su propio vector (auto-identificación 11/11; antes 8/11, con Civil 3.ª, Electrónica 2.ª y Gestión Empresarial 2.ª). Se conservan los perfiles clave: I+C e I fuerte lideran Informática/Sistemas sin que Bioquímica se imponga, A fuerte mantiene Arquitectura/Desarrollo de Aplicaciones, y R/E/S fuertes conservan su 1.º (Electromecánica, Administración/Gestión, Contador). Los 11 códigos Holland derivados de los pesos coinciden con los declarados; ningún peso llega a 10 y los totales quedan en 32.2–35.6 para que nadie gane solo por denominador. Empates exactos en el barrido de 46,656 perfiles: 13 → 10 (en el corte del 3.º lugar, 12 → 1). Aplicado en la BD viva y en el seed de `schema.sql`; `catalog_meta.version` 15 → 16 para que los dispositivos sincronicen sin recompilar la app. Respaldo previo: `backup_pre_riasec_cindex_2026-12-24-04-51-07.sql`.

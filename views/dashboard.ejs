@@ -72,8 +72,8 @@
             <label>Idioma adicional
               <select name="idioma_variante"><option value="">Todos</option><option value="con"<%= filters.idioma_variante==='con'?' selected':'' %>>Con variante</option><option value="sin"<%= filters.idioma_variante==='sin'?' selected':'' %>>Sin variante</option><option value="ninguna"<%= filters.idioma_variante==='ninguna'?' selected':'' %>>No declara</option></select>
             </label>
-            <label class="check-filter"><input type="checkbox" name="first_only" value="1" <%= filters.first_only ? 'checked' : '' %>><span>Solo primer test por perfil local</span></label>
-            <label class="check-filter"><input type="checkbox" name="exclude_flat" value="1" <%= filters.exclude_flat ? 'checked' : '' %>><span>Excluir perfiles planos</span></label>
+            <label class="check-filter"><input type="checkbox" name="latest_conscientious" value="1" <%= (filters.latest_conscientious || filters.first_only) ? 'checked' : '' %>><span>Una versión por aspirante (la más reciente a conciencia)</span></label>
+            <label class="check-filter"><input type="checkbox" name="exclude_flat" value="1" <%= filters.exclude_flat ? 'checked' : '' %>><span>Excluir perfiles poco diferenciados</span></label>
             <label>Desde
               <span class="date-picker">
                 <button type="button" class="date-button<%= filters.from ? '' : ' is-placeholder' %>" aria-haspopup="dialog" aria-expanded="false"><span class="date-button-text"><%= filters.from ? new Date(filters.from + 'T00:00:00').toLocaleDateString('es-MX',{day:'2-digit',month:'short',year:'numeric'}) : 'dd/mm/aaaa' %></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>
@@ -93,7 +93,7 @@
         </form>
 
         <section class="kpis" id="kpiSection">
-          <article><span>Evaluaciones</span><strong id="kpiEvaluations"><%= data.totals.total_evaluations ?? 0 %></strong><small id="kpiEvaluationsNote"><%= data.totals.distinct_profiles ?? 0 %> perfiles locales · <%= data.totals.flat_count ?? 0 %> planos</small></article>
+          <article><span>Evaluaciones</span><strong id="kpiEvaluations"><%= data.totals.total_evaluations ?? 0 %></strong><small id="kpiEvaluationsNote"><%= data.totals.distinct_profiles ?? 0 %> perfiles locales · <%= data.totals.flat_count ?? 0 %> poco diferenciados</small></article>
           <article><span>Escuelas</span><strong id="kpiSchools"><%= data.totals.schools ?? 0 %></strong><small>con registros</small></article>
           <article><span>Perfiles</span><strong id="kpiProfiles"><%= data.totals.profiles ?? 0 %></strong><small>códigos Holland</small></article>
           <article><span>Afinidad media</span><strong id="kpiAffinity"><%= data.totals.average_affinity ?? '—' %><%= data.totals.average_affinity != null ? '%' : '' %></strong><small>carrera principal</small></article>

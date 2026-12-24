@@ -34,6 +34,21 @@ test('la ingesta acepta variantes en objetos nuevos', () => {
   assert.equal(validateEvaluationPayload(payload), null);
 });
 
+test('la ingesta acepta item_answers y quality válidos y rechaza los inválidos', () => {
+  const ok = legacyPayload();
+  ok.item_answers = [{ question_id: 1, dimension: 'R', value: 9 }];
+  ok.quality = { longstring: 3, irv: 2.5, duration_seconds: 120, answered_count: 30 };
+  assert.equal(validateEvaluationPayload(ok), null);
+
+  const badDimension = legacyPayload();
+  badDimension.item_answers = [{ question_id: 1, dimension: 'X', value: 9 }];
+  assert.match(validateEvaluationPayload(badDimension), /Dimensión inválida/);
+
+  const badDuration = legacyPayload();
+  badDuration.quality = { longstring: 3, irv: 2.5, duration_seconds: -5, answered_count: 30 };
+  assert.match(validateEvaluationPayload(badDuration), /Duración inválida/);
+});
+
 test('la ingesta rechaza números fuera de rango y listas excesivas', () => {
   const badScore = legacyPayload();
   badScore.result.score_r = -1;

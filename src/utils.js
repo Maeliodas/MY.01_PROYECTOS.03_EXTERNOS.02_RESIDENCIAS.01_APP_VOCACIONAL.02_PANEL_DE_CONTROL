@@ -99,6 +99,25 @@ export function validateEvaluationPayload(body = {}) {
       }
     }
   }
+  if (body.item_answers != null) {
+    if (!Array.isArray(body.item_answers) || body.item_answers.length > 200) return 'Lista de respuestas por pregunta inválida.';
+    for (const item of body.item_answers) {
+      if (!item || typeof item !== 'object') return 'Respuesta por pregunta inválida.';
+      if (!Number.isInteger(item.question_id) || item.question_id < 1) return 'Pregunta inválida en respuestas por ítem.';
+      if (!['R', 'I', 'A', 'S', 'E', 'C'].includes(item.dimension)) return 'Dimensión inválida en respuestas por ítem.';
+      const value = Number(item.value);
+      if (!Number.isFinite(value) || value < 0 || value > 10) return 'Valor inválido en respuestas por ítem.';
+    }
+  }
+  if (body.quality != null) {
+    if (!body.quality || typeof body.quality !== 'object' || Array.isArray(body.quality)) return 'Datos de calidad inválidos.';
+    const q = body.quality;
+    const intInRange = (v, max) => v == null || (Number.isInteger(v) && v >= 0 && v <= max);
+    if (!intInRange(q.longstring, 100000)) return 'Longstring inválido.';
+    if (!intInRange(q.duration_seconds, 86400)) return 'Duración inválida.';
+    if (!intInRange(q.answered_count, 100000)) return 'Conteo de respuestas inválido.';
+    if (q.irv != null && (!Number.isFinite(Number(q.irv)) || Number(q.irv) < 0 || Number(q.irv) > 100)) return 'IRV inválido.';
+  }
   if (body.career_open_answers != null) {
     if (!Array.isArray(body.career_open_answers) || body.career_open_answers.length > 50) return 'Lista de respuestas complementarias inválida.';
     for (const item of body.career_open_answers) {

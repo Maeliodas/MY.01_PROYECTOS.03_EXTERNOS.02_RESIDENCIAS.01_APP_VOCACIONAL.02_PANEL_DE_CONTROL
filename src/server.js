@@ -287,18 +287,32 @@ app.post('/api/evaluations', requireApiKey, limitApiWrites, async (req, res) => 
     for (const { name, variant } of languageEntries(student.idioms)) {
       await connection.execute('INSERT INTO student_languages (student_id, kind, name, variant) VALUES (?, ?, ?, ?)', [studentInsert.insertId, 'idioma', name, variant]);
     }
+    const quality = body.quality ?? {};
     const [evaluationInsert] = await connection.execute(
       `INSERT INTO evaluations
-      (external_result_id,session_id,student_id,holland_code,score_r,score_i,score_a,score_s,score_e,score_c,top_career_id,top_career_name,top_career_affinity,completed_at)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      (external_result_id,session_id,student_id,holland_code,score_r,score_i,score_a,score_s,score_e,score_c,top_career_id,top_career_name,top_career_affinity,longstring,irv,duration_seconds,answered_count,completed_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       [
         body.result_id, body.session_id, studentInsert.insertId, result.holland_code ?? '',
         Number(result.score_r ?? 0), Number(result.score_i ?? 0), Number(result.score_a ?? 0),
         Number(result.score_s ?? 0), Number(result.score_e ?? 0), Number(result.score_c ?? 0),
         result.top_career_id ?? null, result.top_career_name, Number(result.top_career_affinity ?? 0),
+        quality.longstring ?? null,
+        quality.irv != null ? Number(quality.irv) : null,
+        quality.duration_seconds ?? null,
+        quality.answered_count ?? null,
         new Date(body.completed_at ?? Date.now()),
       ],
     );
+    // Respuestas por pregunta en el orden presentado (confiabilidad/análisis de ítems).
+    const itemAnswers = Array.isArray(body.item_answers) ? body.item_answers : [];
+    for (let index = 0; index < itemAnswers.length; index++) {
+      const item = itemAnswers[index];
+      await connection.execute(
+        'INSERT INTO evaluation_item_answers (evaluation_id,question_id,dimension,value,position_order) VALUES (?,?,?,?,?)',
+        [evaluationInsert.insertId, item.question_id, item.dimension.toUpperCase(), Number(item.value), index],
+      );
+    }
     for (const item of Array.isArray(body.career_open_answers) ? body.career_open_answers : []) {
       const careerId = String(item?.career_id ?? '').trim();
       const answer = String(item?.answer ?? '').trim();
@@ -1159,7 +1173,7 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
 
     newSection('2. Indicadores generales');
     const qualityNote = data.totals
-      ? ` En el conjunto filtrado se registraron ${data.totals.distinct_profiles ?? '—'} perfiles locales distintos y ${data.totals.flat_count ?? '—'} evaluaciones con puntajes iguales en las seis dimensiones (perfil plano, sin interacción con los sliders).`
+      ? ` En el conjunto filtrado se registraron ${data.totals.distinct_profiles ?? '—'} perfiles locales distintos y ${data.totals.flat_count ?? '—'} evaluaciones poco diferenciadas (rango entre las seis dimensiones menor o igual a 5).`
       : '';
     formalParagraph(
       'A continuación se resumen los indicadores principales derivados del conjunto de evaluaciones que cumplen los filtros indicados. La afinidad media expresa el promedio del porcentaje de coincidencia entre el perfil RIASEC del estudiante y la carrera recomendada en primer lugar.' + qualityNote,

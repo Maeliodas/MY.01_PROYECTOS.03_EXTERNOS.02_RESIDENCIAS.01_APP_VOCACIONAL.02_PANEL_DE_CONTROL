@@ -11,12 +11,22 @@ export function buildEvaluationFilter(query) {
   push('e.top_career_id = ?', query.career);
   if (['Masculino', 'Femenino', 'Otro'].includes(query.gender)) push('s.gender = ?', query.gender);
   if (query.gender === 'sin_dato') clauses.push("(s.gender IS NULL OR s.gender = '')");
-  // Calidad analítica (opcional, sin borrar datos): primer test por perfil local y fuera perfiles planos.
-  if (query.first_only) {
-    clauses.push("(s.local_profile_id IS NULL OR e.id IN (SELECT MIN(e2.id) FROM evaluations e2 JOIN students s2 ON s2.id = e2.student_id WHERE s2.local_profile_id IS NOT NULL GROUP BY s2.local_profile_id))");
+  // Calidad analítica (opcional, sin borrar datos).
+  // «Más reciente a conciencia» por aspirante: misma definición en el alias
+  // histórico first_only y en latest_conscientious.
+  if (query.latest_conscientious || query.first_only) {
+    const conscientious = (evalAlias) => `(${evalAlias}.duration_seconds >= 30 AND ${evalAlias}.longstring <= 10 AND ${evalAlias}.irv >= 1.0
+      AND EXISTS (SELECT 1 FROM evaluation_open_answers oa WHERE oa.evaluation_id = ${evalAlias}.id))`;
+    clauses.push(`(s.local_profile_id IS NOT NULL AND ${conscientious('e')}
+      AND NOT EXISTS (
+        SELECT 1 FROM evaluations e_new JOIN students s_new ON s_new.id = e_new.student_id
+        WHERE s_new.local_profile_id = s.local_profile_id AND ${conscientious('e_new')}
+          AND (e_new.completed_at > e.completed_at OR (e_new.completed_at = e.completed_at AND e_new.id > e.id))
+      ))`);
   }
   if (query.exclude_flat) {
-    clauses.push('NOT (e.score_r = e.score_i AND e.score_r = e.score_a AND e.score_r = e.score_s AND e.score_r = e.score_e AND e.score_r = e.score_c)');
+    // Poco diferenciado: rango entre dimensiones <= 5 (antes: los seis idénticos).
+    clauses.push('(GREATEST(e.score_r,e.score_i,e.score_a,e.score_s,e.score_e,e.score_c) - LEAST(e.score_r,e.score_i,e.score_a,e.score_s,e.score_e,e.score_c)) > 5');
   }
   // Variante declarada por el estudiante (por tipo): con = al menos una con variante;
   // sin = declaró ese tipo pero ninguna con variante; ninguna = no declaró ese tipo.
@@ -74,7 +84,7 @@ export async function dashboardData(query = {}) {
             ROUND(AVG(e.top_career_affinity),1) average_affinity,
             COUNT(DISTINCT e.holland_code) profiles,
             COUNT(DISTINCT s.local_profile_id) distinct_profiles,
-            SUM(CASE WHEN e.score_r = e.score_i AND e.score_r = e.score_a AND e.score_r = e.score_s AND e.score_r = e.score_e AND e.score_r = e.score_c THEN 1 ELSE 0 END) flat_count ${base} ${where}`,
+            SUM(CASE WHEN (GREATEST(e.score_r,e.score_i,e.score_a,e.score_s,e.score_e,e.score_c) - LEAST(e.score_r,e.score_i,e.score_a,e.score_s,e.score_e,e.score_c)) <= 5 THEN 1 ELSE 0 END) flat_count ${base} ${where}`,
     params,
   );
   const [careers] = await pool.query(`SELECT e.top_career_name label, COUNT(*) value ${base} ${where} GROUP BY e.top_career_name ORDER BY value DESC LIMIT 10`, params);

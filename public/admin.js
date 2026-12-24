@@ -580,7 +580,7 @@ function updateKpis(totals) {
   if (el('kpiEvaluationsNote')) {
     const parts = ['según filtros actuales'];
     if (t.distinct_profiles != null) parts.push(`${t.distinct_profiles} perfiles locales`);
-    if (t.flat_count != null) parts.push(`${t.flat_count} planos`);
+    if (t.flat_count != null) parts.push(`${t.flat_count} poco diferenciados`);
     el('kpiEvaluationsNote').textContent = parts.join(' · ');
   }
   if (el('kpiSchools')) el('kpiSchools').textContent = t.schools ?? 0;
