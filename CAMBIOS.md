@@ -7,7 +7,157 @@
 > revisión (R)**; el rediseño de un módulo suma a **subcambios menores (Z)**
 > y a la revisión.
 
-## 1.3.10-1 (actual)
+## 1.5.0-1 (actual)
+
+Versión **1**, sub modificación semigrande **5**, subcambios menores **0**, revisión **1**.
+Recalibración psicométrica de `career_riasec_weights` (escala 0–10) en la BD viva y en el seed de `schema.sql`, con `catalog_meta.version` incrementada para que los dispositivos la sincronicen sin recompilar la app. Cada carrera queda coherente con su código Holland (antes 4 de 11 no coincidían: Bioquímica y Sistemas derivaban ICR, Desarrollo de Aplicaciones IAC, Gestión Empresarial y Administración ECS), en banda 2–9 sin picos de 10 y con total 33–35 en todas, para que ninguna gane solo por tener un denominador menor (Bioquímica tenía 27.2 con I=10). Simulado con la fórmula real de la app: con perfil I+C ahora lideran Informática y Sistemas en vez de Bioquímica; se conservan Arquitectura en A, la familia RIC en R, Administración/Gestión en S+E y Contador en C. Empates exactos en el top 3 del barrido de 46,656 perfiles: 13 → 10 (en el corte del 3.º lugar, 12 → 1). Respaldo previo de la BD: `backup_pre_riasec_2026-12-23-03-39-23.sql`.
+
+### Cambios de esta versión
+
+**Datos**
+- `career_riasec_weights` (BD viva + seed): 66 pesos recalibrados; `catalog_meta.version` 14 → 15.
+- Respaldo completo de la BD antes del cambio.
+
+**Frontend**
+- `public/sw.js`: caché `ittux-admin-v16`.
+
+---
+
+## 1.4.0-2 (anterior)
+
+Versión **1**, sub modificación semigrande **4**, subcambios menores **0**, revisión **2**.
+La app ahora puede saber qué pasó con su sugerencia y dejar de repetirla. Nuevo `GET /api/suggestion-status` (API key) que consulta por tipo+nombre+municipio (nulos seguros; `state_id` opcional se valida contra el municipio) y responde `pending`, `rejected`, `approved` con `school_id`, o `null`. Además, al recibir una evaluación con escuela pendiente: una sugerencia idéntica pendiente se reutiliza, una aprobada enlaza su escuela y una rechazada ya no se vuelve a crear (se respeta el rechazo). Verificado de punta a punta: misma sugerencia en dos envíos, cero pendientes tras rechazo, enlace a la escuela tras aprobación y 400 si el estado no corresponde al municipio.
+
+### Cambios de esta versión
+
+**Servidor**
+- `src/server.js`: endpoint `/api/suggestion-status` y lógica de ingesta por estado de la sugerencia existente.
+- `public/sw.js`: caché `ittux-admin-v15`.
+
+---
+
+## 1.4.0-1 (anterior)
+
+Versión **1**, sub modificación semigrande **4**, subcambios menores **0**, revisión **1**.
+Aprobar una sugerencia de lengua/idioma ahora reutiliza la fila ya registrada también cuando la variante es nula: antes `INSERT ... ON DUPLICATE KEY` no protegía ese caso porque MySQL trata cada `NULL` como distinto y podía crear una fila duplicada del mismo nombre. Se unifica con la lógica ya usada en escuelas (y en el CRUD manual): buscar por tipo + nombre + variante con comparación segura de nulos, reactivar si existe e insertar solo si no. Verificado: base + variante existentes se reutilizan y una variante nueva sí se crea.
+
+### Cambios de esta versión
+
+**Servidor**
+- `src/server.js` (aprobación de sugerencias): búsqueda nula-segura de la lengua antes de insertar, igual que escuelas.
+- `public/sw.js`: caché `ittux-admin-v14`.
+
+---
+
+## 1.3.12-6 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **12**, revisión **6**.
+Registros con escuela pendiente («No encuentro mi escuela» en la app) que quedaban en «No especificado/No especificada» incluso tras aprobar su sugerencia: si la app enviaba el nombre pendiente sin municipio, la ingesta descartaba la escuela y el estudiante quedaba sin `school_suggestion_id`, así que la aprobación no tenía a quién actualizar. Ahora el municipio de la escuela pendiente cae al del propio estudiante si falta, la sugerencia se reutiliza comparando también municipios nulos (`<=>`), y al rechazar una sugerencia de escuela los estudiantes se enlazan a la escuela existente si la hay o se desvinculan (ya no se muestra como válida una sugerencia rechazada). Verificado: aprobar actualiza al estudiante, rechazar con escuela existente la enlaza, y rechazar sin equivalente desvincula. Los registros históricos ya huérfanos no se pueden reasignar automáticamente (no guardan el nombre propuesto).
+
+### Cambios de esta versión
+
+**Servidor**
+- `src/server.js` (ingesta): municipio pendiente con respaldo al del estudiante; ya no se descarta la escuela pendiente por falta de municipio; búsqueda del pendiente con `<=>`.
+- `src/server.js` (revisión de sugerencias): al rechazar una escuela, enlaza a la escuela existente o desvincula a los estudiantes.
+- `public/sw.js`: caché `ittux-admin-v13`.
+
+---
+
+## 1.3.12-5 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **12**, revisión **5**.
+La variante de las sugerencias ya aparece al instante cuando llega desde la app, sin F5. Causa: el endpoint JSON que usa el refresco en vivo (`GET /api/admin/suggestions`) listaba columnas explícitas y omitía `cs.variant`; la vista inicial del servidor usa `cs.*` y por eso sí la mostraba, y recargar solo repetía ese render. Verificado invocando el endpoint con una sugerencia de prueba con variante («Costa») y limpiándola después.
+
+### Cambios de esta versión
+
+**Servidor**
+- `src/server.js`: `GET /api/admin/suggestions` incluye `cs.variant` en el SELECT.
+- `public/sw.js`: caché `ittux-admin-v12`.
+
+---
+
+## 1.3.12-4 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **12**, revisión **4**.
+Tres huecos del CRUD de lenguas/idiomas: (1) un guardia `busy` por formulario evita que dos clics rápidos en «Guardar y agregar otra variante» envíen dos veces el mismo registro (el segundo chocaba con la validación de duplicados); (2) al restaurar el tipo tras guardar, se dispara `change` para que las sugerencias del Nombre correspondan al tipo restaurado; (3) al editar, el botón rápido cambia a «Guardar y crear otra variante» para no confundirse con «Guardar cambios» (se restablece con el refresco).
+
+### Cambios de esta versión
+
+**Frontend**
+- `public/admin.js`: `form.dataset.busy` en ambos handlers de submit (con `finally`), sincronización de la lista de sugerencias con `dispatchEvent('change')` y etiqueta diferenciada del botón rápido en edición.
+- `public/sw.js`: caché `ittux-admin-v11`.
+
+---
+
+## 1.3.12-3 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **12**, revisión **3**.
+Tres correcciones en el panel: (1) la bandeja de sugerencias ya no muestra una versión anterior de la lista: solo la última petición pinta (una respuesta vieja podía llegar después y sobrescribir la nueva fila, por eso la variante aparecía hasta el segundo evento), y los eventos de Socket.IO y avisos incluyen la variante (el servidor no la enviaba); (2) «Guardar y agregar otra variante» funciona tras cualquier refresco y también al editar, porque su lógica ya no vive solo en el listener inicial del formulario sino en el handler delegado; (3) la leyenda del gráfico apilado ya no muestra «Sin variante» cuando ninguna fila carece de variante. Se añade una prueba que ejecuta la función real del gráfico con datos sintéticos.
+
+### Cambios de esta versión
+
+**Servidor**
+- `src/server.js`: `suggestion-created` y `suggestion-updated` emiten `variant` (antes se perdía en el aviso y en la recarga).
+
+**Frontend**
+- `public/admin.js`: guardia de secuencia en `refreshSuggestions()` (descarta respuestas antiguas, `cache: no-store`); keepAdding atendido también por el handler delegado de submit y en modo edición; «Sin variante» solo en la leyenda si tiene datos.
+- `test/stacked-chart.test.js`: extrae `drawStackedLanguages()` de `admin.js` y la ejecuta con `document`/`Chart` falsos (segmentos por variante, apilado por nombre, leyenda sin variantes vacías).
+- `public/sw.js`: caché `ittux-admin-v10`.
+
+---
+
+## 1.3.12-2 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **12**, revisión **2**.
+El indicador superior de conexión ya no se queda en «Datos al día» después de aplicar/limpiar filtros si Socket.IO sigue conectado. Al terminar el refresco vuelve a «Tiempo real activo» cuando hay socket o muestra «Datos al día (polling)» cuando se usa el respaldo. El estado ya refleja el transporte real, no solo el resultado de la última consulta.
+
+### Cambios de esta versión
+
+**Frontend**
+- `public/admin.js`: comparte el estado de conexión Socket.IO con `refreshDashboard()` y restaura el mensaje/color correcto al finalizar una actualización.
+
+---
+
+## 1.3.12-1 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **12**, revisión **1**.
+Endurecimiento de producción acotado: JSON seguro para el dashboard contra cierre de `<script>`; arranque fail-closed salvo `NODE_ENV=development` explícito, con secretos auténticos y BD configurada/no-root; host de escucha loopback por defecto; Socket.IO limita el origen a allowlist o mismo origen del proxy y se elimina CORS global; ingesta limita escrituras a 600/IP/10 min y valida longitudes, rangos y cantidades; rate limit de login acota memoria; `/health` devuelve 503 ante caída de BD y los estáticos reciben cabeceras; cookie administrativa ahora es de sesión del navegador, con vencimiento absoluto firmado de 8 horas; `.env` local quedó en permisos 600. Se agregan 8 pruebas automáticas y se requiere Node 20+.
+
+### Cambios de esta versión
+
+**Seguridad / servidor**
+- `src/utils.js` y `views/dashboard.ejs`: `safeJsonForHtml()` escapa caracteres HTML del JSON embebido; `validateEvaluationPayload()` rechaza payloads excesivos o fuera de esquema sin dejar de aceptar strings viejos y objetos con variantes.
+- `src/config.js`: solo `NODE_ENV=development` habilita los bypass de desarrollo; en cualquier otro modo exige credenciales y conexión DB reales, rechaza placeholders y usuario `root`; host predeterminado `127.0.0.1`.
+- `src/auth.js`: comparación de API key con `timingSafeEqual`, límites de escritura y limpieza acotada de contadores de login.
+- `src/server.js`: CORS global eliminado; Socket.IO valida el origen; rate limits en sugerencias/evaluaciones; health maneja indisponibilidad DB; headers se aplican antes de servir estáticos.
+
+**Pruebas / operación**
+- `test/config.test.js`, `test/security.test.js`, `test/rate-limit.test.js`; `npm test`.
+- `package.json`/lock: Node >=20, se elimina CORS directo.
+- `.env.example` y `README.md`: configuración fail-closed, proxy/orígenes, cuenta DB no root y despliegue físico.
+- `.env` local no versionado, permisos 600. `public/sw.js`: caché `ittux-admin-v8`.
+
+---
+
+## 1.3.11-1 (anterior)
+
+Versión **1**, sub modificación semigrande **3**, subcambios menores **11**, revisión **1**.
+Endurecimiento previo a producción sin reescribir rutas ni cambiar el esquema: (1) el JSON incrustado en el dashboard escapa `<`, `>` y `&`, impidiendo que valores de la app (por ejemplo, el nombre de carrera) cierren el `<script>`; (2) el modo abierto solo existe con `NODE_ENV=development` explícito; en cualquier otro modo el arranque exige secretos reales, BD configurada y usuario de BD distinto de `root`, y escucha en loopback por defecto; (3) se retiró CORS global, Socket.IO valida el origen contra la lista configurada o el origen del proxy; (4) ingesta valida longitudes, rangos y tamaños y limita escrituras a 600 por IP/10 min; (5) health captura fallos de BD y los estáticos reciben cabeceras de seguridad; (6) agregadas pruebas `node:test` para serialización segura, validación/compatibilidad de payload, configuración cerrada y rate limit. El `.env` local quedó con permisos `600`; no se versiona.
+
+### Cambios de esta versión
+
+**Seguridad / servidor**
+- `src/utils.js` y `views/dashboard.ejs`: `safeJsonForHtml()` para JSON dentro de script y `validateEvaluationPayload()` para la ingesta.
+- `src/config.js`: desarrollo abierto solo con modo explícito; fuera de él exige configuración auténtica y cuenta de BD no root; loopback como host por defecto.
+- `src/auth.js`: no hay bypass sin claves fuera de desarrollo; límite básico de escrituras y limpieza de IPs antiguas del freno de login.
+- `src/server.js`: retiro de CORS global; allowlist/verificación de origen para Socket.IO; rate limit de sugerencias/evaluaciones; headers antes de estáticos; health con respuesta 503 ante caída de BD.
+- `package.json`/`package-lock.json`: se elimina CORS directo, se añade `npm test`; `test/` cubre seguridad/configuración/ingesta.
+- `.env.example` y `README.md`: modo production, origen del panel, loopback, cuenta DB no root y despliegue físico detrás de proxy.
+- `public/sw.js`: caché `ittux-admin-v8`.
+
+---
+
+## 1.3.10-1 (anterior)
 
 Versión **1**, sub modificación semigrande **3**, subcambios menores **10**, revisión **1**.
 El dashboard deja de terminar con una tarjeta «Idiomas» sola. «Lenguas originarias» e «Idiomas adicionales» se agrupan en una tarjeta de ancho completo «Diversidad lingüística», con sus dos gráficas lado a lado (en móvil, una debajo de otra) y un estado «Sin datos para los filtros seleccionados» en lugar de ejes vacíos. «Escuelas» también ocupa el ancho completo para cerrar la cuadrícula de forma simétrica: carreras, escuelas y diversidad lingüística son tarjetas destacadas; las otras gráficas forman dos parejas. Se incluye `genders` en los datos iniciales embebidos para que la dona de género también arranque con datos, no solo tras refrescar.

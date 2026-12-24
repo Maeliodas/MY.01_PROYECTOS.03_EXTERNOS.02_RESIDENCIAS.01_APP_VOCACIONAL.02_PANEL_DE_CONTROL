@@ -1,5 +1,4 @@
 import express from 'express';
-import cors from 'cors';
 import 'dotenv/config';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -9,9 +8,9 @@ import { Server as SocketServer } from 'socket.io';
 import PDFDocument from 'pdfkit';
 import { PassThrough } from 'stream';
 import { pool } from './db.js';
-import { port, host, panelVersion, adminUser, adminPassword } from './config.js';
-import { loginThrottled, registerFailedLogin, clearFailedLogins, requireApiKey, parseCookies, sessionToken, validSession, requireAdmin } from './auth.js';
-import { slug, validateDepartment, generatedCatalogId, bumpCatalogVersion, bodyValues, normalizeDisplayName, readCareerWeights, hollandFromWeights, validateRelatedCareer } from './utils.js';
+import { port, host, panelVersion, adminUser, adminPassword, developmentMode, allowedPanelOrigins } from './config.js';
+import { loginThrottled, registerFailedLogin, clearFailedLogins, requireApiKey, limitApiWrites, parseCookies, sessionToken, validSession, requireAdmin } from './auth.js';
+import { slug, validateDepartment, generatedCatalogId, bumpCatalogVersion, bodyValues, normalizeDisplayName, safeJsonForHtml, validateEvaluationPayload, readCareerWeights, hollandFromWeights, validateRelatedCareer } from './utils.js';
 import { dashboardData } from './services/dashboardData.js';
 import { catalogAdminData } from './services/catalogAdminData.js';
 
@@ -21,7 +20,7 @@ app.disable('x-powered-by');
 app.set('trust proxy', 1);
 const server = http.createServer(app);
 const io = new SocketServer(server, {
-  cors: { origin: true, credentials: true },
+  cors: { origin: developmentMode ? true : (allowedPanelOrigins.length ? allowedPanelOrigins : false), credentials: true },
   path: '/socket.io',
 });
 
@@ -37,27 +36,10 @@ const __dirname = path.dirname(__filename);
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, '../views'));
-app.use(cors());
 app.use(express.json({ limit: '1mb' }));
-app.use(express.urlencoded({ extended: true }));
-app.use(express.static(path.join(__dirname, '../public'), {
-  // Solo public/ es visible por HTTP: src/, views/, sql/, .env y
-  // node_modules jamás salen del servidor.
-  dotfiles: 'deny',
-  index: false,
-  maxAge: '1h',
-  setHeaders(res, filePath) {
-    // JS/CSS y el service worker se revalidan siempre: si no, la PWA puede
-    // seguir sirviendo el admin.js anterior y los cambios no se ven.
-    if (filePath.endsWith('.js') || filePath.endsWith('.css')) {
-      res.setHeader('Cache-Control', 'no-cache');
-    }
-  },
-}));
-// El favicon vive en assets/ (fuera de public/); se sirve solo ese archivo.
-app.get('/assets/favicon.ico', (_req, res) => {
-  res.sendFile(path.join(__dirname, '../assets/favicon.ico'));
-});
+app.use(express.urlencoded({ extended: true, limit: '32kb' }));
+// Aplicar encabezados también a estáticos; antes el middleware iba después de
+// express.static y los archivos servidos directamente se lo saltaban.
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
@@ -65,10 +47,23 @@ app.use((req, res, next) => {
   res.setHeader('Permissions-Policy', 'geolocation=(), camera=(), microphone=()');
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   const proto = req.get('x-forwarded-proto') ?? req.protocol;
-  if (proto === 'https') {
-    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-  }
+  if (proto === 'https') res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   next();
+});
+app.use(express.static(path.join(__dirname, '../public'), {
+  // Solo public/ es visible por HTTP: src/, views/, sql/, .env y
+  // node_modules jamás salen del servidor.
+  dotfiles: 'deny',
+  index: false,
+  maxAge: '1h',
+  setHeaders(res, filePath) {
+    // JS/CSS y service worker siempre revalidan para que la PWA use la versión actual.
+    if (filePath.endsWith('.js') || filePath.endsWith('.css')) res.setHeader('Cache-Control', 'no-cache');
+  },
+}));
+// El favicon vive en assets/ (fuera de public/); se sirve solo ese archivo.
+app.get('/assets/favicon.ico', (_req, res) => {
+  res.sendFile(path.join(__dirname, '../assets/favicon.ico'));
 });
 
 // Verifica si existe una sesión administrativa activa.
@@ -79,8 +74,13 @@ app.get('/api/auth/session', (req, res) => {
 });
 
 app.get('/health', async (_req, res) => {
-  await pool.query('SELECT 1');
-  res.json({ ok: true, service: 'app-vocacional-ittux-panel' });
+  try {
+    await pool.query('SELECT 1');
+    res.json({ ok: true, service: 'app-vocacional-ittux-panel' });
+  } catch (error) {
+    console.error('Health check: base de datos no disponible:', error.message);
+    res.status(503).json({ ok: false, service: 'app-vocacional-ittux-panel' });
+  }
 });
 
 // ---------------------------------------------------------------------------
@@ -133,7 +133,45 @@ app.get('/api/catalog-version', requireApiKey, async (_req, res) => {
   }
 });
 
-app.post('/api/catalog-suggestions', requireApiKey, async (req, res) => {
+// Estado de una sugerencia para la app: así sabe si su propuesta se aprobó
+// (y deja de enviarla como pendiente) o se rechazó (y no insiste).
+app.get('/api/suggestion-status', requireApiKey, async (req, res) => {
+  const kind = ['escuela', 'lengua', 'idioma'].includes(req.query.kind) ? req.query.kind : null;
+  const name = normalizeDisplayName(req.query.name);
+  const variant = kind && kind !== 'escuela' ? (String(req.query.variant ?? '').trim() || null) : null;
+  const municipalityId = req.query.municipality_id ? String(req.query.municipality_id) : null;
+  const stateId = req.query.state_id ? String(req.query.state_id) : null;
+  if (!kind || name.length < 2 || name.length > 200) return res.status(400).json({ error: 'Consulta inválida' });
+  try {
+    // El municipio es único a nivel global; si el estado viene, se valida que coincida.
+    if (stateId && municipalityId) {
+      const [[municipality]] = await pool.query('SELECT state_id FROM municipalities WHERE id = ? LIMIT 1', [municipalityId]);
+      if (!municipality) return res.status(400).json({ error: 'Municipio desconocido' });
+      if (municipality.state_id !== stateId) return res.status(400).json({ error: 'El municipio no pertenece al estado indicado' });
+    }
+    const [rows] = await pool.query(
+      `SELECT cs.id, cs.status, cs.municipality_id FROM catalog_suggestions cs
+       WHERE cs.kind = ? AND LOWER(cs.name) = LOWER(?)
+         AND ((cs.variant IS NULL AND ? IS NULL) OR LOWER(cs.variant) = LOWER(?))
+         AND (cs.municipality_id <=> ?)
+       ORDER BY cs.id DESC LIMIT 1`,
+      [kind, name, variant, variant, municipalityId],
+    );
+    const row = rows[0] ?? null;
+    if (!row) return res.json({ status: null });
+    if (row.status !== 'approved') return res.json({ status: row.status, suggestion_id: row.id });
+    const [schools] = await pool.query(
+      'SELECT id FROM schools WHERE (municipality_id <=> ?) AND LOWER(name) = LOWER(?) LIMIT 1',
+      [row.municipality_id, name],
+    );
+    res.json({ status: 'approved', suggestion_id: row.id, school_id: schools[0]?.id ?? null });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'No fue posible consultar el estado de la sugerencia' });
+  }
+});
+
+app.post('/api/catalog-suggestions', requireApiKey, limitApiWrites, async (req, res) => {
   const kind = req.body?.kind;
   const name = normalizeDisplayName(req.body?.name);
   const variant = kind !== 'escuela' ? (String(req.body?.variant ?? '').trim() || null) : null;
@@ -155,7 +193,7 @@ app.post('/api/catalog-suggestions', requireApiKey, async (req, res) => {
        ON DUPLICATE KEY UPDATE created_at=created_at`,
       [kind, name, variant, kind === 'escuela' ? municipalityId : null],
     );
-    notifyAdmins('suggestion-created', { kind, name });
+    notifyAdmins('suggestion-created', { kind, name, variant });
     res.status(201).json({ ok: true });
   } catch (error) {
     console.error(error);
@@ -163,13 +201,12 @@ app.post('/api/catalog-suggestions', requireApiKey, async (req, res) => {
   }
 });
 
-app.post('/api/evaluations', requireApiKey, async (req, res) => {
+app.post('/api/evaluations', requireApiKey, limitApiWrites, async (req, res) => {
   const body = req.body ?? {};
   const student = body.student ?? {};
   const result = body.result ?? {};
-  if (!body.result_id || !body.session_id || !student.name || !student.age || !result.top_career_name) {
-    return res.status(400).json({ error: 'Payload incompleto' });
-  }
+  const validationError = validateEvaluationPayload(body);
+  if (validationError) return res.status(400).json({ error: validationError });
 
   const connection = await pool.getConnection();
   try {
@@ -181,26 +218,53 @@ app.post('/api/evaluations', requireApiKey, async (req, res) => {
     }
     let schoolSuggestionId = null;
     let resolvedSchoolId = student.school_id ?? null;
-    if (!resolvedSchoolId && student.pending_school?.name && student.pending_school?.municipality_id) {
+    if (!resolvedSchoolId && student.pending_school?.name) {
       const pendingSchoolName = normalizeDisplayName(student.pending_school.name);
-      const [[existingSchool]] = await connection.query(
-        'SELECT id FROM schools WHERE municipality_id = ? AND LOWER(name) = LOWER(?) LIMIT 1',
-        [student.pending_school.municipality_id, pendingSchoolName],
-      );
+      // Municipio de la escuela pendiente; si la app no lo envía, el del estudiante.
+      const pendingMunicipalityId = student.pending_school.municipality_id ?? student.municipality_id ?? null;
+      let existingSchool = null;
+      if (pendingMunicipalityId) {
+        const [rows] = await connection.query(
+          'SELECT id FROM schools WHERE municipality_id = ? AND LOWER(name) = LOWER(?) LIMIT 1',
+          [pendingMunicipalityId, pendingSchoolName],
+        );
+        existingSchool = rows[0] ?? null;
+      }
       if (existingSchool) {
         // La escuela ya está en el catálogo (p. ej. sugerencia aprobada y la app aún no sincronizada): reutilizarla, sin crear otra sugerencia.
         resolvedSchoolId = existingSchool.id;
       } else {
-        await connection.execute(
-          `INSERT INTO catalog_suggestions(kind,name,municipality_id,status) VALUES('escuela',?,?,'pending')
-           ON DUPLICATE KEY UPDATE id=LAST_INSERT_ID(id)`,
-          [pendingSchoolName, student.pending_school.municipality_id],
+        // Misma sugerencia (tipo+nombre+municipio, nulos incluidos) según su estado:
+        // pendiente se reutiliza, aprobada enlaza su escuela, rechazada no se repite.
+        const [priorRows] = await connection.query(
+          `SELECT id, status, municipality_id FROM catalog_suggestions
+           WHERE kind='escuela' AND LOWER(name)=LOWER(?) AND (municipality_id <=> ?)
+           ORDER BY id DESC LIMIT 1`,
+          [pendingSchoolName, pendingMunicipalityId],
         );
-        const [suggestionRows] = await connection.execute(
-          `SELECT id FROM catalog_suggestions WHERE kind='escuela' AND LOWER(name)=LOWER(?) AND municipality_id=? AND status='pending' LIMIT 1`,
-          [pendingSchoolName, student.pending_school.municipality_id],
-        );
-        schoolSuggestionId = suggestionRows[0]?.id ?? null;
+        const prior = priorRows[0] ?? null;
+        if (prior?.status === 'pending') {
+          schoolSuggestionId = prior.id;
+        } else if (prior?.status === 'approved') {
+          const [schoolRows] = await connection.query(
+            'SELECT id FROM schools WHERE (municipality_id <=> ?) AND LOWER(name) = LOWER(?) LIMIT 1',
+            [prior.municipality_id, pendingSchoolName],
+          );
+          resolvedSchoolId = schoolRows[0]?.id ?? null;
+        } else if (prior?.status !== 'rejected') {
+          await connection.execute(
+            `INSERT INTO catalog_suggestions(kind,name,municipality_id,status) VALUES('escuela',?,?,'pending')
+             ON DUPLICATE KEY UPDATE id=LAST_INSERT_ID(id)`,
+            [pendingSchoolName, pendingMunicipalityId],
+          );
+          const [suggestionRows] = await connection.execute(
+            // <=> compara también con NULL (municipio ausente).
+            `SELECT id FROM catalog_suggestions WHERE kind='escuela' AND LOWER(name)=LOWER(?) AND (municipality_id <=> ?) AND status='pending' LIMIT 1`,
+            [pendingSchoolName, pendingMunicipalityId],
+          );
+          schoolSuggestionId = suggestionRows[0]?.id ?? null;
+        }
+        // rejected: se respeta el rechazo y el registro queda sin escuela.
       }
     }
     const [studentInsert] = await connection.execute(
@@ -302,7 +366,9 @@ app.post('/login', (req, res) => {
   // Secure solo cuando la petición llega por HTTPS (req.secure respeta
   // `trust proxy` tras ngrok/Nginx); por HTTP local la cookie sigue usable.
   const secureFlag = req.secure ? '; Secure' : '';
-  res.setHeader('Set-Cookie', `app_vocacional_admin=${encodeURIComponent(sessionToken())}; HttpOnly; SameSite=Lax; Path=/; Max-Age=28800${secureFlag}`);
+  // Sin Max-Age/Expires: cookie de sesión del navegador. El token firmado
+  // mantiene además un vencimiento absoluto de 8 horas (validSession).
+  res.setHeader('Set-Cookie', `app_vocacional_admin=${encodeURIComponent(sessionToken())}; HttpOnly; SameSite=Lax; Path=/${secureFlag}`);
   res.redirect('/');
 });
 app.post('/logout', (req, res) => {
@@ -317,7 +383,25 @@ app.get('/', requireAdmin, async (req, res) => {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     res.setHeader('Pragma', 'no-cache');
     res.setHeader('Expires', '0');
-    res.render('dashboard', { data, catalogs, filters: req.query, panelVersion });
+    const dashboardPayload = {
+      careers: data.careers,
+      schools: data.schools,
+      provenance: data.provenance,
+      profiles: data.profiles,
+      genders: data.genders,
+      affinity: data.affinity,
+      languages: data.languages,
+      idioms: data.idioms,
+      municipalities: catalogs.municipalities,
+      schoolCatalog: catalogs.schools,
+    };
+    res.render('dashboard', {
+      data,
+      catalogs,
+      filters: req.query,
+      panelVersion,
+      dashboardJson: safeJsonForHtml(dashboardPayload),
+    });
   } catch (error) {
     console.error(error);
     res.status(500).send('No fue posible cargar el panel.');
@@ -569,15 +653,43 @@ app.post('/api/admin/suggestions/:id/:action', requireAdmin, async (req, res) =>
         }
         await connection.execute('UPDATE students SET school_id=?, school_suggestion_id=NULL WHERE school_suggestion_id=?', [schoolId, item.id]);
       } else {
-        await connection.execute(
-          'INSERT INTO languages(id,name,kind,variant,active) VALUES(?,?,?,?,1) ON DUPLICATE KEY UPDATE active=1',
-          [id, item.name, item.kind, item.variant ?? null],
+        // Igual que escuelas: reutilizar la fila ya registrada (con o sin variante).
+        // ON DUPLICATE KEY no protege la variante NULL: MySQL trata cada NULL como distinto.
+        const itemVariant = item.variant ?? null;
+        const [existingLanguages] = await connection.query(
+          `SELECT id FROM languages WHERE kind = ? AND LOWER(name) = LOWER(?)
+             AND ((variant IS NULL AND ? IS NULL) OR LOWER(variant) = LOWER(?)) LIMIT 1`,
+          [item.kind, item.name, itemVariant, itemVariant],
         );
+        if (existingLanguages.length) {
+          await connection.execute('UPDATE languages SET active = 1 WHERE id = ?', [existingLanguages[0].id]);
+        } else {
+          await connection.execute(
+            'INSERT INTO languages(id,name,kind,variant,active) VALUES(?,?,?,?,1)',
+            [id, item.name, item.kind, itemVariant],
+          );
+        }
       }
       await connection.execute("UPDATE catalog_suggestions SET status='approved',reviewed_at=CURRENT_TIMESTAMP WHERE id=?", [item.id]);
       await bumpCatalogVersion(connection);
     } else {
       await connection.execute("UPDATE catalog_suggestions SET status='rejected',reviewed_at=CURRENT_TIMESTAMP WHERE id=?", [item.id]);
+      if (item.kind === 'escuela') {
+        // Al rechazar no se debe seguir mostrando ese nombre como escuela válida:
+        // si la escuela ya existe se enlaza a ella; si no, se desvincula.
+        let existingSchool = null;
+        if (item.municipality_id) {
+          const [rows] = await connection.execute(
+            'SELECT id FROM schools WHERE municipality_id = ? AND LOWER(name) = LOWER(?) LIMIT 1',
+            [item.municipality_id, item.name],
+          );
+          existingSchool = rows[0] ?? null;
+        }
+        await connection.execute(
+          'UPDATE students SET school_id = ?, school_suggestion_id = NULL WHERE school_suggestion_id = ?',
+          [existingSchool?.id ?? null, item.id],
+        );
+      }
     }
     await connection.commit();
     notifyAdmins('suggestion-updated', {
@@ -585,6 +697,7 @@ app.post('/api/admin/suggestions/:id/:action', requireAdmin, async (req, res) =>
       action,
       kind: item.kind,
       name: item.name,
+      variant: item.variant ?? null,
       catalogChanged: action === 'approve',
     });
     if (action === 'approve') {
@@ -634,7 +747,7 @@ app.get('/api/admin/live-state', requireAdmin, async (req, res) => {
 app.get('/api/admin/suggestions', requireAdmin, async (_req, res) => {
   try {
     const [rows] = await pool.query(
-      "SELECT cs.id, cs.kind, cs.name, cs.municipality_id, m.name municipality_name, st.name state_name, cs.status, cs.created_at, cs.reviewed_at FROM catalog_suggestions cs LEFT JOIN municipalities m ON m.id=cs.municipality_id LEFT JOIN states st ON st.id=m.state_id ORDER BY FIELD(status,'pending','approved','rejected'), created_at DESC LIMIT 200",
+      "SELECT cs.id, cs.kind, cs.name, cs.variant, cs.municipality_id, m.name municipality_name, st.name state_name, cs.status, cs.created_at, cs.reviewed_at FROM catalog_suggestions cs LEFT JOIN municipalities m ON m.id=cs.municipality_id LEFT JOIN states st ON st.id=m.state_id ORDER BY FIELD(status,'pending','approved','rejected'), created_at DESC LIMIT 200",
     );
     res.json({ suggestions: rows });
   } catch (error) {
@@ -1253,7 +1366,18 @@ app.get('/api/admin/report.pdf', requireAdmin, async (req, res) => {
 
 // ─── Socket.IO: salas de administradores ──────────────────────────────────────
 io.use((socket, next) => {
-  // Autenticación simple por cookie de sesión (mismo token que requireAdmin)
+  // Fuera de desarrollo, aceptar solo el origen configurado o el mismo origen
+  // que anuncia el proxy; evita el acceso cruzado a Socket.IO desde otros sitios.
+  const origin = socket.handshake.headers.origin;
+  const forwardedHost = String(socket.handshake.headers['x-forwarded-host'] ?? socket.handshake.headers.host ?? '').split(',')[0].trim();
+  const forwardedProto = String(socket.handshake.headers['x-forwarded-proto'] ?? (socket.request.socket.encrypted ? 'https' : 'http')).split(',')[0].trim();
+  const sameOrigin = origin && forwardedHost && origin === `${forwardedProto}://${forwardedHost}`;
+  const originAllowed = origin && (allowedPanelOrigins.includes(origin) || sameOrigin);
+  if (!developmentMode && !originAllowed) return next(new Error('Origen no autorizado'));
+  if (developmentMode && origin && allowedPanelOrigins.length && !allowedPanelOrigins.includes(origin)) {
+    return next(new Error('Origen no autorizado'));
+  }
+  // Autenticación por cookie de sesión (mismo token que requireAdmin).
   const cookieHeader = socket.handshake.headers.cookie ?? '';
   const cookies = Object.fromEntries(
     String(cookieHeader).split(';').map(v => v.trim()).filter(Boolean).map(v => {
@@ -1262,10 +1386,8 @@ io.use((socket, next) => {
     }),
   );
   const token = cookies.app_vocacional_admin;
-  if (!adminUser || !adminPassword) {
-    // Sin credenciales configuradas, permitir (modo desarrollo)
-    return next();
-  }
+  if ((!adminUser || !adminPassword) && developmentMode) return next();
+  if (!adminUser || !adminPassword) return next(new Error('Acceso administrativo no configurado'));
   if (token && validSession(token)) return next();
   return next(new Error('No autorizado'));
 });

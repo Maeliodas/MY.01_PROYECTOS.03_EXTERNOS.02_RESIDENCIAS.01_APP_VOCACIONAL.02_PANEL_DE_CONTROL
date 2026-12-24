@@ -48,6 +48,69 @@ export function bodyValues(fields, body) {
   return values;
 }
 
+// Serializa JSON para insertarlo dentro de un <script type="application/json">.
+// Los caracteres HTML se escapan para evitar que valores como </script> cierren
+// el elemento antes de que JSON.parse recupere el valor original.
+export function safeJsonForHtml(value) {
+  return JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
+export function validateEvaluationPayload(body = {}) {
+  const student = body.student ?? {};
+  const result = body.result ?? {};
+  const text = (value, max) => typeof value === 'string' && value.trim().length > 0 && value.length <= max;
+  if (!text(body.result_id, 80) || !text(body.session_id, 80)) return 'Identificadores de evaluación inválidos.';
+  if (!text(student.name, 160)) return 'Nombre del aspirante inválido.';
+  const optionalId = (value, max) => value == null || ((typeof value === 'string' || typeof value === 'number') && String(value).length <= max);
+  if (!optionalId(student.local_profile_id, 64) || !optionalId(student.school_id, 80)
+      || !optionalId(student.state_id, 8) || !optionalId(student.municipality_id, 16)) return 'Identificadores del aspirante inválidos.';
+  if (student.pending_school != null) {
+    if (!student.pending_school || typeof student.pending_school !== 'object'
+        || !text(student.pending_school.name, 200)
+        || !optionalId(student.pending_school.municipality_id, 16)) return 'Escuela pendiente inválida.';
+  }
+  const age = Number(student.age);
+  if (!Number.isInteger(age) || age < 1 || age > 120) return 'Edad inválida.';
+  if (!text(result.top_career_name, 200)) return 'Nombre de carrera inválido.';
+  if (!optionalId(result.top_career_id, 80)) return 'Identificador de carrera inválido.';
+  if (student.gender != null && (typeof student.gender !== 'string' || student.gender.length > 40)) return 'Género inválido.';
+  if (result.holland_code != null && String(result.holland_code).length > 8) return 'Código Holland inválido.';
+  for (const dim of ['r', 'i', 'a', 's', 'e', 'c']) {
+    const value = Number(result[`score_${dim}`] ?? 0);
+    if (!Number.isFinite(value) || value < 0 || value > 9999.99) return `Puntaje ${dim.toUpperCase()} inválido.`;
+  }
+  const affinity = Number(result.top_career_affinity ?? 0);
+  if (!Number.isFinite(affinity) || affinity < 0 || affinity > 100) return 'Afinidad inválida.';
+  if (body.completed_at != null && !Number.isFinite(new Date(body.completed_at).getTime())) return 'Fecha de evaluación inválida.';
+  for (const [field, max] of [['languages', 50], ['idioms', 50]]) {
+    const rows = student[field];
+    if (rows == null) continue;
+    if (!Array.isArray(rows) || rows.length > max) return `Lista ${field} inválida.`;
+    for (const item of rows) {
+      const name = typeof item === 'string' ? item : item && typeof item === 'object' ? item.name : null;
+      const variant = item && typeof item === 'object' ? item.variant : null;
+      if (typeof name !== 'string' || name.length > 120 || (variant != null && (typeof variant !== 'string' || variant.length > 120))) {
+        return `Elemento inválido en ${field}.`;
+      }
+    }
+  }
+  if (body.career_open_answers != null) {
+    if (!Array.isArray(body.career_open_answers) || body.career_open_answers.length > 50) return 'Lista de respuestas complementarias inválida.';
+    for (const item of body.career_open_answers) {
+      if (!item || typeof item !== 'object') return 'Respuesta complementaria inválida.';
+      if (!optionalId(item.career_id, 80)) return 'Identificador de carrera inválido.';
+      if (item.question_text != null && (typeof item.question_text !== 'string' || item.question_text.length > 800)) return 'Texto de pregunta demasiado largo.';
+      if (item.answer != null && (typeof item.answer !== 'string' || item.answer.length > 16000)) return 'Respuesta complementaria demasiado larga.';
+    }
+  }
+  return null;
+}
+
 export function normalizeDisplayName(value) {
   const clean = String(value ?? '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('es-MX');
   return clean ? clean.charAt(0).toLocaleUpperCase('es-MX') + clean.slice(1) : '';
